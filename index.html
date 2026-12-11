@@ -30,6 +30,6 @@
 <div id="mano"></div>
 <script src="juego.js"></script>
 <script>if (location.search.includes("auditoria")) { const s = document.createElement("script"); s.src = "auditoria.js"; document.body.appendChild(s); }</script>
-<script>if (location.search.includes("debug")) { const s = document.createElement("script"); s.src = "debug.js"; document.body.appendChild(s); }</script>
+<script>{ const s = document.createElement("script"); s.src = "debug.js"; document.body.appendChild(s); } // debug siempre a mano: pestaña DEBUG en el borde derecho (con ?debug se abre al arrancar)</script>
 </body>
 </html>

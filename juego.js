@@ -30,7 +30,7 @@ const CFG = {
   precios: { hamburguesa: 6, extra: 1, helado: 4, papas: 4, pizza: 10, pepperoni: 2 },
 };
 
-// Interruptores del modo debug (debug.js, se abre con index.html?debug). En el juego normal no cambian.
+// Interruptores del modo debug (debug.js: pestaña DEBUG siempre a mano; ?debug la abre al arrancar). Si no se tocan, no cambian el juego.
 const DBG = { velocidad: 1, reloj: true, llegada: true, paciencia: true, quema: true, guia: true, margen: 0 };
 
 // Recetas y el día en que aparecen

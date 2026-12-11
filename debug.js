@@ -1,6 +1,6 @@
 'use strict';
-// Modo debug. Se abre con index.html?debug. Armado como el Debug de Desvíos (11/12/2026): pestaña DEBUG en el borde derecho
-// (o F2) abre la hoja "Debug · pruebas" con 5 pestañas, el interruptor Modo prueba y el estado en vivo abajo.
+// Modo debug, siempre a mano: pestaña DEBUG en el borde derecho (o F2). Con index.html?debug se abre al arrancar. Armado como el Debug de Desvíos (11/12/2026):
+// la pestaña abre la hoja "Debug · pruebas" con 5 pestañas, el interruptor Modo prueba y el estado en vivo abajo.
 // En pantallas anchas la hoja va a la derecha y el juego se corre para dejarle lugar: se puede jugar con el Debug abierto.
 // Herramienta interna para probar: no es parte del juego ni lo ve el jugador.
 (function () {
@@ -398,5 +398,5 @@
   }, 250);
 
   verPestana(sesion('cocina-dbg-pestana') || 'dia');
-  abrir(sesion('cocina-dbg-abierto') !== '0');
+  abrir(location.search.includes('debug') || sesion('cocina-dbg-abierto') === '1');
 })();
