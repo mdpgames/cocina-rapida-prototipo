@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cocina Rápida · prototipo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="escenario">
+  <div id="clientes"></div>
+  <div id="hud">
+    <div class="placa dia"></div>
+    <div class="placa tiempo"><img src="arte/ico_reloj.png" alt=""><div class="reloj"><i></i></div></div>
+    <div class="placa racha" id="hud-racha"></div>
+    <div class="placa dinero"><img src="arte/ico_plata.png" alt=""><div class="plata"></div><div class="estrellas"></div><div class="meta"><i></i></div></div>
+    <button id="b-pausa" aria-label="Pausa"><img src="arte/ico_pausa.png" alt="Pausa"></button>
+  </div>
+  <div id="aviso"></div>
+  <div id="cocina">
+    <div class="fila" id="fila-ingredientes"></div>
+    <div class="fila" id="fila-platos"></div>
+    <div class="fila" id="fila-estaciones"></div>
+  </div>
+  <div id="consejo"></div>
+  <div id="capa"></div>
+</div>
+<div id="mano"></div>
+<script src="juego.js"></script>
+<script>if (location.search.includes("auditoria")) { const s = document.createElement("script"); s.src = "auditoria.js"; document.body.appendChild(s); }</script>
+<script>if (location.search.includes("debug")) { const s = document.createElement("script"); s.src = "debug.js"; document.body.appendChild(s); }</script>
+</body>
+</html>

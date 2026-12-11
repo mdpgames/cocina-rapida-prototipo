@@ -1,0 +1,334 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #2b1d14; font-family: "Trebuchet MS", "Segoe UI", sans-serif; user-select: none; -webkit-user-select: none; }
+
+/* Escenario fijo de 1600x900 que se escala para entrar en la ventana */
+#escenario { position: absolute; left: 50%; top: 50%; width: 1600px; height: 900px; transform-origin: 50% 50%; background: #f4e6cf; overflow: hidden; }
+
+/* ---------- Mostrador de clientes (izquierda) ---------- */
+#clientes { position: absolute; left: 0; top: 0; width: 360px; height: 900px; background: linear-gradient(90deg, #8a5a36, #a46d43); border-right: 10px solid #5d3a22; padding: 14px 12px; display: flex; flex-direction: column; gap: 12px; }
+.cliente { position: relative; height: 206px; border-radius: 18px; background: rgba(0,0,0,.12); display: flex; align-items: center; padding: 10px; gap: 10px; }
+.cliente.vacio { background: rgba(0,0,0,.06); }
+.cliente .persona { width: 92px; height: 92px; border-radius: 50%; background: #ffe0b8; font-size: 64px; line-height: 92px; text-align: center; flex: none; position: relative; }
+.cliente .animo { position: absolute; right: -6px; bottom: -6px; font-size: 30px; line-height: 30px; }
+.cliente .globo { flex: 1; height: 150px; background: #fff; border-radius: 16px; position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 6px; }
+.cliente .globo::before { content: ""; position: absolute; left: -12px; top: 60px; border: 10px solid transparent; border-right: 14px solid #fff; border-left: 0; }
+.cliente .pedido-item { position: relative; width: 96px; height: 110px; display: flex; align-items: center; justify-content: center; }
+.cliente .pedido-item.hecho { opacity: .35; }
+.cliente .pedido-item.hecho::after { content: "✔"; position: absolute; font-size: 52px; color: #2e9b46; opacity: 1; }
+.cliente .barra { position: absolute; left: 112px; right: 14px; bottom: 10px; height: 12px; border-radius: 6px; background: rgba(0,0,0,.25); overflow: hidden; }
+.cliente .barra i { display: block; height: 100%; width: 100%; background: #3cb357; border-radius: 6px; }
+.cliente.llega { animation: llega .35s ease-out; }
+.cliente.se-va-feliz { animation: vaFeliz .6s ease-in forwards; }
+.cliente.se-va-enojado { animation: vaEnojado .6s ease-in forwards; }
+@keyframes llega { from { transform: translateX(-120%); } to { transform: none; } }
+@keyframes vaFeliz { to { transform: translateX(-120%) translateY(-20px); opacity: 0; } }
+@keyframes vaEnojado { 0% { transform: rotate(0); } 20% { transform: rotate(-4deg); } 40% { transform: rotate(4deg); } 100% { transform: translateX(-120%); opacity: 0; } }
+
+/* ---------- HUD ---------- */
+#hud { position: absolute; left: 380px; right: 20px; top: 14px; height: 64px; display: flex; align-items: center; gap: 22px; color: #4a2e1a; font-weight: bold; font-size: 28px; }
+#hud .dia { min-width: 110px; }
+#hud .reloj { flex: 1; height: 22px; background: #e0cba9; border-radius: 11px; overflow: hidden; position: relative; }
+#hud .reloj i { position: absolute; left: 0; top: 0; bottom: 0; background: #e8913a; border-radius: 11px; }
+#hud .plata { min-width: 210px; text-align: right; }
+#hud .plata .ok { color: #2e9b46; }
+#hud button { width: 56px; height: 56px; border-radius: 14px; border: none; background: #5d3a22; color: #fff; font-size: 26px; cursor: pointer; box-shadow: 0 4px 0 #3b2414; }
+#hud button:hover { background: #774b2d; }
+#aviso { position: absolute; left: 380px; right: 20px; top: 84px; text-align: center; font-size: 26px; font-weight: bold; color: #b8402a; pointer-events: none; }
+
+/* ---------- Cocina ---------- */
+#cocina { position: absolute; left: 380px; right: 20px; top: 120px; bottom: 16px; display: flex; flex-direction: column; gap: 16px; }
+.fila { display: flex; gap: 14px; justify-content: center; align-items: stretch; }
+#fila-ingredientes { height: 170px; }
+#fila-platos { flex: 1; background: #d9c3a0; border-radius: 24px; padding: 18px; gap: 26px; border: 6px solid #c2a67c; }
+#fila-estaciones { height: 230px; }
+
+/* Cajones de ingredientes: se agarran */
+.cajon { width: 118px; border-radius: 18px; background: #fff7ea; border: 4px solid #d2b48a; display: flex; align-items: center; justify-content: center; cursor: grab; position: relative; }
+.cajon:hover { border-color: #e8913a; }
+.cajon.nuevo::before { content: ""; position: absolute; inset: -9px; border-radius: 24px; border: 4px dashed #e8913a; }
+
+/* Platos: donde se arma */
+.plato { width: 230px; border-radius: 50%; background: radial-gradient(circle, #ffffff 55%, #e9e9e9 56%, #ffffff 70%); align-self: center; height: 230px; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 6px 0 rgba(0,0,0,.12); }
+
+/* Estaciones */
+.estacion { border-radius: 18px; padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.estacion h4 { font-size: 20px; color: #fff; letter-spacing: .5px; }
+.estacion .lugares { display: flex; gap: 8px; flex: 1; align-items: center; }
+.plancha { background: #4b4b52; }
+.plancha .lugar { width: 110px; height: 110px; border-radius: 14px; background: #2d2d31; }
+.horno { background: #9c4a2c; }
+.horno .lugar { width: 140px; height: 140px; border-radius: 70px 70px 14px 14px; background: #2b1a12; }
+.freidora { background: #6b7a86; }
+.freidora .lugar { width: 110px; height: 110px; border-radius: 14px; background: #e3b43c; }
+.maquina { background: #f1a7c2; }
+.maquina .lugar { width: 120px; height: 140px; border-radius: 14px; background: #fff; font-size: 70px; }
+.tacho { background: #7b8b74; width: 130px; }
+.tacho .lugar { width: 100px; height: 120px; border-radius: 8px 8px 20px 20px; background: #56634f; font-size: 56px; }
+.lugar { position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.lugar .prog { position: absolute; left: 8px; right: 8px; bottom: -4px; height: 10px; border-radius: 5px; background: rgba(0,0,0,.5); overflow: hidden; }
+.lugar .prog i { display: block; height: 100%; width: 0; background: #f5c542; }
+.lugar.listo { box-shadow: 0 0 0 5px #3cb357; }
+.lugar.peligro { box-shadow: 0 0 0 5px #e23b2e; animation: titila .4s infinite alternate; }
+@keyframes titila { to { box-shadow: 0 0 0 5px rgba(226,59,46,.2); } }
+.ayudante { position: absolute; top: -18px; right: -14px; font-size: 40px; line-height: 40px; filter: drop-shadow(0 2px 0 rgba(0,0,0,.3)); }
+
+/* Guía del primer pedido de cada receta nueva */
+.guia { outline: 6px solid #ffb400; outline-offset: 4px; animation: guia .6s ease-in-out infinite alternate; }
+@keyframes guia { from { outline-color: #ffb400; transform: scale(1); } to { outline-color: rgba(255,180,0,.35); transform: scale(1.05); } }
+.nop { animation: nop .3s; }
+@keyframes nop { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+
+/* Lo que tenés en la mano */
+#mano { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 50; transform-origin: 0 0; }
+#mano > div { transform: translate(-50%, -50%) rotate(-6deg); filter: drop-shadow(0 10px 6px rgba(0,0,0,.3)); }
+.volando { position: fixed; pointer-events: none; z-index: 40; transform-origin: 0 0; }
+.flotante { position: absolute; font-size: 34px; font-weight: bold; color: #2e9b46; pointer-events: none; animation: flota 1s ease-out forwards; text-shadow: 0 2px 0 #fff; z-index: 30; }
+@keyframes flota { to { transform: translateY(-60px); opacity: 0; } }
+
+/* ---------- Comidas dibujadas con CSS ---------- */
+.it { position: relative; display: flex; align-items: center; justify-content: center; }
+.emo { font-size: 72px; line-height: 1; }
+.burger { width: 110px; display: flex; flex-direction: column; align-items: center; }
+.burger > div { flex: none; }
+.c-pantop { width: 100px; height: 38px; border-radius: 50px 50px 6px 6px; background: radial-gradient(circle at 30% 30%, #f6c77a, #d88d36 70%); position: relative; }
+.c-pantop::after { content: ""; position: absolute; left: 26px; top: 10px; width: 6px; height: 4px; background: #fff3d6; border-radius: 3px; box-shadow: 18px -3px 0 #fff3d6, 38px 2px 0 #fff3d6, 28px 9px 0 #fff3d6; }
+.c-lechuga { width: 108px; height: 11px; background: #63b83f; border-radius: 6px; margin-top: -3px; }
+.c-tomate { width: 94px; height: 11px; background: #e0412f; border-radius: 4px; margin-top: -2px; }
+.c-queso { width: 104px; height: 9px; background: #f5c542; margin-top: -2px; clip-path: polygon(0 0,100% 0,100% 60%,80% 60%,74% 100%,68% 60%,30% 60%,24% 100%,18% 60%,0 60%); height: 14px; }
+.c-carne { width: 98px; height: 20px; background: #6b3a1f; border-radius: 10px; margin-top: -2px; }
+.c-panbase { width: 96px; height: 20px; background: #e0a050; border-radius: 4px 4px 12px 12px; margin-top: -2px; }
+.pizza { width: 118px; height: 118px; border-radius: 50%; background: #ebcf95; position: relative; border: 6px solid #e0b971; }
+.pizza .salsa { position: absolute; inset: 8px; border-radius: 50%; background: #c8392a; }
+.pizza .queso { position: absolute; inset: 12px; border-radius: 50%; background: radial-gradient(circle at 30% 35%, #ffe68a 18%, transparent 19%), radial-gradient(circle at 65% 30%, #ffe68a 16%, transparent 17%), radial-gradient(circle at 55% 65%, #ffe68a 20%, transparent 21%), radial-gradient(circle at 25% 70%, #ffe68a 14%, transparent 15%), radial-gradient(circle at 78% 60%, #ffe68a 13%, transparent 14%); }
+.pizza .pepe { position: absolute; width: 20px; height: 20px; border-radius: 50%; background: #9e1f1a; box-shadow: inset 0 0 0 3px #b8302a; }
+.pizza.cocida { border-color: #b8732f; background: #d9a55d; }
+.pizza.cocida .queso { filter: saturate(1.4) brightness(.95); }
+.quemado { filter: brightness(.25) saturate(.3); }
+.cono { width: 54px; height: 80px; background: repeating-linear-gradient(45deg, #d99a4e 0 8px, #c4853c 8px 16px); clip-path: polygon(0 0,100% 0,50% 100%); margin-top: 30px; }
+.bocha { position: absolute; top: -6px; width: 70px; height: 56px; border-radius: 50% 50% 40% 40%; background: #fbe3ee; box-shadow: inset -6px -6px 0 #f1b8cf; }
+.masa { width: 100px; height: 100px; border-radius: 50%; background: #ebcf95; border: 6px solid #e0b971; }
+.salame { width: 70px; height: 70px; border-radius: 50%; background: #9e1f1a; box-shadow: inset 0 0 0 6px #b8302a, inset 18px 10px 0 -10px #d8a090; }
+.mini { transform: scale(.72); }
+.mini-chico { transform: scale(.55); }
+
+/* ---------- Pantallas ---------- */
+#capa { position: absolute; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; background: rgba(43,29,20,.55); }
+#capa.visible { display: flex; }
+.panel { background: #fff7ea; border-radius: 28px; padding: 40px 54px; min-width: 560px; max-width: 1100px; text-align: center; color: #4a2e1a; box-shadow: 0 16px 0 rgba(0,0,0,.2); }
+.panel h1 { font-size: 64px; margin-bottom: 10px; }
+.panel h2 { font-size: 44px; margin-bottom: 18px; }
+.panel p { font-size: 28px; margin: 10px 0; }
+.panel .grande { font-size: 36px; font-weight: bold; }
+.panel .sutil { color: #8a6a50; }
+.btn { display: inline-block; margin: 18px 8px 0; padding: 16px 44px; font-size: 30px; font-weight: bold; border: none; border-radius: 18px; background: #e8913a; color: #fff; cursor: pointer; box-shadow: 0 6px 0 #b8682a; font-family: inherit; }
+.btn:hover { background: #f29f4a; }
+.btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #b8682a; }
+.btn.sec { background: #8a6a50; box-shadow: 0 6px 0 #5d4636; }
+.btn[disabled] { background: #c9b9a8; box-shadow: none; cursor: default; }
+.tabla { margin: 14px auto; font-size: 28px; border-collapse: collapse; }
+.tabla td { padding: 6px 18px; text-align: left; }
+.tabla td:last-child { text-align: right; font-weight: bold; }
+.tabla tr.total td { border-top: 3px solid #d2b48a; font-size: 32px; }
+.nuevo-menu { display: flex; align-items: center; justify-content: center; gap: 24px; margin: 18px 0; }
+.empezar { font-size: 34px; font-weight: bold; color: #e8913a; margin-top: 24px; animation: late 1s ease-in-out infinite alternate; }
+@keyframes late { to { opacity: .45; } }
+.tienda { display: grid; grid-template-columns: repeat(4, 230px); gap: 16px; margin: 18px 0; }
+.producto { background: #fff; border: 4px solid #e8d3b2; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.producto .ico { font-size: 54px; }
+.producto b { font-size: 22px; }
+.producto span { font-size: 18px; min-height: 48px; color: #6b4e38; }
+.producto .btn { font-size: 22px; padding: 10px 18px; margin: 4px 0 0; }
+.producto.comprado { opacity: .55; }
+.ajuste { display: flex; align-items: center; gap: 18px; font-size: 28px; margin: 16px 0; justify-content: center; }
+.ajuste input { width: 320px; accent-color: #e8913a; }
+
+/* ================= Arte (generado con Codex, 04/12/2026) ================= */
+html, body, .btn { font-family: "Fredoka", "Trebuchet MS", "Segoe UI", sans-serif; }
+#escenario { background: #f4e6cf url(arte/fondo_cocina.png) center / cover; }
+#clientes { background: #a46d43 url(arte/fondo_mostrador.png) center / cover; }
+#fila-platos { background: rgba(217,195,160,.82); }
+.it img { display: block; pointer-events: none; }
+.it img.ing { width: 116px; height: 116px; object-fit: contain; }
+.burger { width: 130px; }
+.burger .capa { width: 130px; height: auto; position: relative; }
+.burger .capa + .capa { margin-top: -26px; }
+.burger .capa-queso, .burger .capa-tomate, .burger .capa-lechuga { margin-top: -30px !important; }
+.burger .capa-tapa { z-index: 6; } .burger .capa-lechuga { z-index: 5; } .burger .capa-tomate { z-index: 4; }
+.burger .capa-queso { z-index: 3; } .burger .capa-carne { z-index: 2; } .burger .capa-base { z-index: 1; }
+.pizza-img { width: 150px; height: 150px; }
+.horneada { filter: sepia(.35) saturate(1.3) brightness(.92); }
+.plato { background: url(arte/plato.png) center / contain no-repeat; box-shadow: none; }
+.cajon { background: url(arte/cajon.png) center / 120% no-repeat; border: none; }
+.cajon:hover { filter: brightness(1.08); }
+.plancha .lugar { background: url(arte/plancha.png) center / 125% no-repeat; }
+.horno .lugar { background: url(arte/horno.png) center / 115% no-repeat; border-radius: 14px; width: 160px; height: 150px; }
+.freidora .lugar { background: url(arte/freidora.png) center / 120% no-repeat; }
+.maquina .lugar, .tacho .lugar { background: none; }
+.maquina .lugar img { width: 140px; }
+.tacho .lugar img { width: 110px; }
+.cliente .persona { background: #fff3dc; overflow: hidden; border: 4px solid #5d3a22; width: 104px; height: 104px; }
+.cliente .persona .cara { width: 118px; height: 118px; margin: -7px 0 0 -7px; }
+img.ayudante { position: absolute; top: -44px; left: -30px; width: 78px; height: 78px; }
+img.ayudante-mozo { position: relative; top: 0; right: 0; align-self: flex-start; width: 96px; height: 96px; }
+.logo { width: 640px; max-width: 100%; display: block; margin: 0 auto 10px; }
+.producto .ico img { width: 84px; height: 84px; }
+
+/* ================= Revisión UI (04/12/2026) · reglas y fuentes en documentos/INVESTIGACION.md ================= */
+/* R8 Fondo más apagado que lo que se toca: el arte del fondo va desaturado, con menos contraste y apenas desenfocado */
+#escenario { background: #efe3cf; }
+#escenario::before { content: ""; position: absolute; inset: 0; background: url(arte/fondo_cocina.png) center / cover; filter: saturate(.5) contrast(.75) brightness(1.08) blur(2px); }
+#clientes { background: #b5855a; isolation: isolate; padding-top: 118px; gap: 12px; }
+#clientes::before { content: ""; position: absolute; inset: 0; z-index: -1; background: url(arte/fondo_mostrador.png) center / cover; filter: saturate(.65) contrast(.85); }
+
+/* Clientes: tarjeta sólida para que el fondo no se meta detrás del pedido */
+.cliente { height: 183px; background: #fff3dc; border: 4px solid #7a4a28; padding: 8px; }
+.cliente.vacio { background: rgba(255,243,220,.18); border: 3px dashed rgba(255,243,220,.45); }
+.cliente .globo { height: 132px; border: 3px solid #e2c9a0; }
+.cliente .globo::before { border-right-color: #e2c9a0; top: 52px; }
+.cliente .barra { left: 116px; height: 14px; bottom: 8px; background: #5d3a22; }
+
+/* R2/R15 HUD sobre placas planas, agrupado por proximidad: reloj | día | plata y meta | pausa en la esquina */
+#hud { left: 380px; right: 16px; top: 12px; height: 64px; gap: 12px; }
+#hud .placa { background: rgba(59,36,20,.9); color: #fff3dc; border-radius: 16px; height: 62px; display: flex; align-items: center; gap: 10px; padding: 0 18px; font-size: 30px; }
+#hud .dia { min-width: 0; }
+#hud .tiempo { flex: 1; }
+#hud .placa img { width: 44px; height: 44px; flex: none; }
+#hud .reloj { flex: 1; height: 20px; background: rgba(255,243,220,.22); }
+#hud .reloj i { background: #ffb347; }
+#hud .dinero { position: relative; min-width: 260px; padding-bottom: 6px; }
+#hud .plata { min-width: 0; text-align: left; }
+#hud .plata .ok { color: #9be7a9; }
+#hud .meta { position: absolute; left: 72px; right: 18px; bottom: 7px; height: 6px; border-radius: 3px; background: rgba(255,243,220,.22); overflow: hidden; }
+#hud .meta i { display: block; height: 100%; width: 0; background: #ffd34d; }
+#hud #b-pausa { width: 62px; height: 62px; padding: 0; background: none; box-shadow: none; border-radius: 50%; }
+#hud #b-pausa img { width: 62px; height: 62px; display: block; }
+#hud #b-pausa:hover { background: none; filter: brightness(1.12); }
+#hud #b-pausa:active { transform: translateY(2px); }
+/* Aviso de fin de día: informa, placa plana */
+#aviso { left: 580px; right: auto; width: 800px; top: 80px; font-size: 24px; color: #fff3dc; background: rgba(59,36,20,.9); border-radius: 14px; padding: 6px 14px; z-index: 5; }
+#aviso:empty { display: none; }
+
+/* Cajones sobre un estante sólido: separa los ingredientes de los frascos del fondo */
+#fila-ingredientes { align-self: center; background: rgba(92,58,34,.88); border-radius: 20px; padding: 8px 14px; height: 176px; }
+.cajon { width: 112px; }
+
+/* R12 Mismo signifier para todo lo que se toca: se aclara y sube 2 px al pasar el mouse */
+.cajon, .plato, .lugar { transition: transform .12s, filter .12s; }
+.cajon:hover, .plato:hover, .lugar:hover { filter: brightness(1.1); transform: translateY(-2px); }
+.cajon:hover { border: none; }
+
+/* Mesada: el Mozo va en su esquina, sin pisar platos */
+#fila-platos { position: relative; }
+img.ayudante-mozo { position: absolute; left: 12px; top: 12px; width: 72px; height: 72px; }
+
+/* R21 Estaciones con un solo estilo (antes eran 5 colores que competían). Etiqueta legible de 24 px */
+.estacion, .plancha, .horno, .freidora, .maquina, .tacho { background: #4a3324; }
+.estacion h4 { font-size: 24px; color: #fff3dc; background: rgba(0,0,0,.28); padding: 2px 12px; border-radius: 10px; display: flex; align-items: center; gap: 6px; height: 40px; }
+.estacion h4 img.ayudante { position: static; width: 44px; height: 44px; margin: -8px 0 -8px -8px; }
+.plancha .lugar { background-color: transparent; }
+
+/* R19/R20 Estados con ícono además de color, azul y naranja en vez de verde y rojo */
+.lugar.listo { box-shadow: 0 0 0 5px #2f7bf6; }
+.lugar.listo::after, .lugar.peligro::after, .lugar.quemada::after { position: absolute; top: -12px; right: -12px; width: 34px; height: 34px; border-radius: 50%; color: #fff; font: bold 22px/34px "Fredoka", sans-serif; text-align: center; border: 2px solid #fff; }
+.lugar.listo::after { content: "✔"; background: #2f7bf6; }
+.lugar.peligro { box-shadow: 0 0 0 5px #ff7a00; animation: titila2 .5s ease-in-out infinite alternate; }
+.lugar.peligro::after { content: "!"; background: #ff7a00; }
+.lugar.quemada::after { content: "✖"; background: #333; }
+@keyframes titila2 { to { box-shadow: 0 0 0 5px rgba(255,122,0,.25); } }
+
+/* R10/R13 La guía: doble anillo (oscuro y amarillo) que se ve sobre fondos claros y oscuros; pulso de 2 s por ciclo */
+.guia { outline: none; animation: guia2 1s ease-in-out infinite alternate; }
+@keyframes guia2 { from { box-shadow: 0 0 0 4px #3b2414, 0 0 0 9px #ffcf33; } to { box-shadow: 0 0 0 4px #3b2414, 0 0 0 16px rgba(255,207,51,.5); } }
+
+/* Consejo: informa, no es botón. Placa plana, sin sombra ni borde de botón, sin cursor y sin hover */
+#consejo { position: absolute; z-index: 25; display: none; max-width: 440px; background: rgba(59,36,20,.94); color: #fff8ea; font-size: 26px; font-weight: 600; line-height: 1.2; padding: 10px 18px; border-radius: 14px; pointer-events: none; animation: aparece .25s ease-out; }
+#consejo::after { content: ""; position: absolute; left: calc(var(--flecha, 50%) - 12px); bottom: -14px; border: 12px solid transparent; border-top: 14px solid rgba(59,36,20,.94); border-bottom: 0; }
+#consejo.abajo::after { bottom: auto; top: -14px; border-top: 0; border-bottom: 14px solid rgba(59,36,20,.94); }
+@keyframes aparece { from { opacity: 0; transform: translateY(6px); } }
+
+/* R2 Texto flotante de plata con contorno, legible sobre cualquier fondo */
+.flotante { color: #1d7a34; -webkit-text-stroke: 7px #fff; paint-order: stroke fill; text-shadow: none; }
+
+/* R30 Lo informativo no usa el naranja de los botones */
+.empezar { color: #4a2e1a; }
+/* Textos mínimos de 20 px o más */
+.producto span { font-size: 20px; }
+.producto b { font-size: 24px; }
+
+/* R27 Movimiento reducido */
+@media (prefers-reduced-motion: reduce) {
+  .guia, .lugar.peligro, .empezar, #consejo, .cliente.llega, .cliente.se-va-feliz, .cliente.se-va-enojado, .nop { animation: none !important; }
+  .guia { box-shadow: 0 0 0 4px #3b2414, 0 0 0 10px #ffcf33 !important; }
+  .cajon, .plato, .lugar { transition: none; }
+}
+#consejo.derecha::after { left: -14px; top: calc(50% - 12px); bottom: auto; border: 12px solid transparent; border-right: 14px solid rgba(59,36,20,.94); border-left: 0; }
+/* R1 Botones: texto oscuro sobre naranja claro (7,7:1). Antes blanco sobre naranja: 2,46:1 */
+.btn { background: #ffad4d; color: #3b2414; box-shadow: 0 6px 0 #c97a2a; }
+.btn:hover { background: #ffbd6b; }
+.btn:active { box-shadow: 0 2px 0 #c97a2a; }
+.btn.sec { background: #8a6a50; color: #fff; box-shadow: 0 6px 0 #5d4636; }
+.btn[disabled] { background: #e3d7c8; color: #5d4636; box-shadow: none; }
+/* R5 Controles de volumen con 44 px de alto para el clic */
+.ajuste input { height: 44px; cursor: pointer; }
+
+/* ================= Mecánicas nuevas (07/12/2026) · reglas en documentos/INVESTIGACION.md ================= */
+/* Fila de estaciones más compacta para que entren Plancha, Horno, Freidora, Helado y Gaseosa (1200 px) */
+#fila-estaciones { gap: 8px; }
+.estacion { padding: 7px; }
+.plancha .lugar, .freidora .lugar { width: 92px; height: 92px; }
+.horno .lugar { width: 140px; height: 132px; }
+.maquina .lugar { width: 104px; height: 130px; }
+.maquina .lugar img { width: 112px; }
+.cajon.cajon-est { width: 78px; height: 104px; }
+.cajon-est .it img.ing { width: 72px; height: 72px; }
+.gaseosa .lugar { width: 104px; height: 130px; background: url(arte/maquina_gaseosa.png) center / contain no-repeat; align-items: flex-end; padding-bottom: 14px; }
+.gaseosa .lugar .it img.ing { width: 56px; height: 56px; }
+.estacion.gaseosa, .estacion.tablacorte { background: #4a3324; }
+
+/* Mesada: Tabla | platos | Tacho. El Mozo es un elemento más, así no pisa nada */
+#fila-platos { align-items: center; gap: 20px; padding: 12px 18px; }
+.plato { width: 200px; height: 200px; }
+img.ayudante-mozo { position: static; align-self: flex-start; width: 72px; height: 72px; flex: none; }
+.estacion.tacho { align-self: center; }
+.tablacorte .lugar { width: 160px; height: 118px; background: url(arte/tabla.png) center / contain no-repeat; }
+.tablacorte .lugar .it img.ing { width: 84px; height: 84px; }
+.tablacorte img.cuchillo { position: absolute; right: -6px; top: -10px; width: 56px; height: 56px; pointer-events: none; transform-origin: 80% 80%; }
+.tablacorte .lugar.corta img.cuchillo { animation: corta .16s ease-out; }
+.tablacorte .lugar.corta .it { animation: sacude .16s; }
+@keyframes corta { 50% { transform: rotate(-35deg) translate(-10px, 10px); } }
+@keyframes sacude { 50% { transform: scale(.92); } }
+
+/* Clientes: insignia de tipo (ícono, no solo color) y vaso si ya tomó gaseosa */
+.cliente img.insignia { position: absolute; left: 4px; top: 4px; width: 46px; height: 46px; filter: drop-shadow(0 2px 0 rgba(0,0,0,.3)); }
+.cliente img.tomo { position: absolute; left: 76px; top: 6px; width: 36px; height: 36px; }
+
+/* HUD: racha (solo aparece cuando hay multiplicador) y estrellas del día */
+#hud .racha { font-size: 26px; background: #b8402a; }
+#hud .racha:empty { display: none; }
+#hud .racha.sube { animation: sube .45s ease-out; }
+@keyframes sube { 0% { transform: scale(1.5); } 100% { transform: none; } }
+#hud .dinero { min-width: 330px; }
+#hud .estrellas { display: flex; gap: 2px; margin-left: auto; }
+#hud .estrellas img { width: 30px; height: 30px; }
+#hud .estrellas img.llena { animation: sube .45s ease-out; }
+
+/* Cierre del día: 3 estrellas con la plata que pide cada una */
+.estrellas-cierre { display: flex; justify-content: center; gap: 22px; margin: 4px 0 10px; }
+.estrellas-cierre div { display: flex; flex-direction: column; align-items: center; font-size: 22px; color: #4a2e1a; }
+.estrellas-cierre img { width: 84px; height: 84px; }
+.estrellas-cierre .gana img { animation: estrella .5s ease-out backwards; animation-delay: inherit; }
+@keyframes estrella { from { transform: scale(0) rotate(-90deg); } 70% { transform: scale(1.25); } }
+img.novedad { width: 120px; height: 120px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tablacorte .lugar.corta img.cuchillo, .tablacorte .lugar.corta .it, #hud .racha.sube, #hud .estrellas img.llena, .estrellas-cierre .gana img { animation: none !important; }
+}
+/* Pedido de 2 platos: el globo no se sale de la tarjeta */
+.cliente .globo { min-width: 0; }
+.cliente .pedido-item { flex: 0 1 96px; min-width: 0; }
+/* Calentador: placa tibia donde la carne y las papas esperan sin quemarse. Platos a 170 px para que entre en la mesada */
+.plato { width: 170px; height: 170px; }
+#fila-platos { gap: 14px; }
+.estacion.calentador { background: #4a3324; align-self: center; }
+.calentador .lugar { width: 84px; height: 84px; border-radius: 14px; background: radial-gradient(circle, #e0a46a 0%, #a8552c 70%); box-shadow: inset 0 0 0 4px #6b3a1f; }
+.calentador .lugar .it img.ing { width: 76px; height: 76px; }

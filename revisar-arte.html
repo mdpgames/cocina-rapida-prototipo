@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Revisar arte</title>
+<style>body{margin:0;background:#3cc85a;font:14px sans-serif}div{display:inline-block;margin:4px;text-align:center}img{width:128px;height:128px;object-fit:contain;display:block;background:#3cc85a}</style></head>
+<body><script>
+// Hoja de control: muestra cada sprite sobre verde para ver si la transparencia es real
+const n = ['pan','carne_cruda','carne','carne_quemada','lechuga','tomate','queso','masa','salsa','pepperoni','papas_crudas','papas','papas_quemadas','cucurucho','helado',
+'capa_pan_tapa','capa_pan_base','capa_carne','capa_queso','capa_lechuga','capa_tomate','pizza_masa','pizza_s','pizza_q','pizza_p','pizza_sq','pizza_sp','pizza_qp','pizza_sqp','pizza_sq_cocida','pizza_sqp_cocida',
+'plancha','horno','freidora','maquina_helado','tacho','plato','cajon','parrillero','heladero','mozo',
+'tomate_entero','lechuga_entera','tabla','maquina_gaseosa','vaso_vacio','vaso_lleno','vaso_rebalsado','cuchillo','estrella_llena','estrella_vacia','corona','reloj_apurado','ico_plancha_grande','ico_plancha_rapida','ico_sillas','ico_freidora_doble','ico_horno_doble','ico_plata','ico_reloj','ico_pausa','logo'];
+for (let i = 1; i <= 6; i++) for (const m of ['feliz','normal','enojado']) n.push(`cliente${i}_${m}`);
+document.body.innerHTML = n.map(x => `<div><img src="arte/${x}.png" onerror="this.style.background='#c00'">${x}</div>`).join('');
+</script></body></html>
