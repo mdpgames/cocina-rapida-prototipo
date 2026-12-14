@@ -332,3 +332,29 @@ img.novedad { width: 120px; height: 120px; }
 .estacion.calentador { background: #4a3324; align-self: center; }
 .calentador .lugar { width: 84px; height: 84px; border-radius: 14px; background: radial-gradient(circle, #e0a46a 0%, #a8552c 70%); box-shadow: inset 0 0 0 4px #6b3a1f; }
 .calentador .lugar .it img.ing { width: 76px; height: 76px; }
+
+/* ---------- Fase 1 del plan de nivelación (14/12/2026): efectos ---------- */
+/* Lienzo de partículas: encima de la cocina y debajo de lo que tenés en la mano. No se puede tocar. */
+#fx { position: fixed; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 45; }
+/* El cliente entra con rebote y, al cobrar, salta antes de irse */
+.cliente.llega { animation: llega2 .45s cubic-bezier(.3,1.5,.5,1); }
+@keyframes llega2 { from { transform: translateX(-120%); } to { transform: none; } }
+.cliente.se-va-feliz { animation: vaFeliz2 .6s ease-in forwards; }
+@keyframes vaFeliz2 { 0% { transform: none; } 30% { transform: translateY(-14px); } 45% { transform: none; } 100% { transform: translateX(-120%); opacity: 0; } }
+/* Cliente impaciente (le queda 30 % de paciencia o menos): golpea el pie, la cara se mueve apenas */
+.cliente.apura .persona { animation: apura .5s ease-in-out infinite; }
+@keyframes apura { 0%, 100% { transform: none; } 25% { transform: translateY(-4px) rotate(-2deg); } 50% { transform: none; } 75% { transform: translateY(-4px) rotate(2deg); } }
+/* Últimos 20 s: la barra del reloj se pone roja y late (el aviso no es solo sonido) */
+#hud .tiempo.apuro .reloj i { background: #ff5a3c; animation: apuroReloj .5s ease-in-out infinite alternate; }
+@keyframes apuroReloj { to { opacity: .55; } }
+/* Botón chico de la Pausa (Menos movimiento) */
+.btn.chico { font-size: 24px; padding: 8px 24px; margin: 0; min-width: 96px; min-height: 48px; }
+/* Menos movimiento: la opción de la Pausa hace lo mismo que la del sistema */
+body.menos-mov .guia, body.menos-mov .lugar.peligro, body.menos-mov .empezar, body.menos-mov #consejo,
+body.menos-mov .cliente.llega, body.menos-mov .cliente.se-va-feliz, body.menos-mov .cliente.se-va-enojado, body.menos-mov .nop,
+body.menos-mov .cliente.apura .persona, body.menos-mov #hud .tiempo.apuro .reloj i,
+body.menos-mov .tablacorte .lugar.corta img.cuchillo, body.menos-mov .tablacorte .lugar.corta .it, body.menos-mov #hud .racha.sube,
+body.menos-mov #hud .estrellas img.llena, body.menos-mov .estrellas-cierre .gana img { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .cliente.apura .persona, #hud .tiempo.apuro .reloj i { animation: none !important; }
+}

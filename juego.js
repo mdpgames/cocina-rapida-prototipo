@@ -95,54 +95,7 @@ const cortesTabla = () => tiene('cuchillo') ? 2 : CFG.cortes;
 const cajonDa = id => { const c = CAJONES.find(x => x.id === id); return recetaActiva('tabla') && (id === 'lechuga' || id === 'tomate') ? (id === 'lechuga' ? 'lechuga_entera' : 'tomate_entero') : c.da; };
 const ENTEROS = { lechuga_entera: 'lechuga', tomate_entero: 'tomate' };
 
-// ---------- Sonido (sintetizado, sin archivos) ----------
-const Son = {
-  ctx: null, efectos: null, musica: null, paso: 0, proxNota: 0,
-  iniciar() {
-    if (this.ctx) return;
-    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-    this.efectos = this.ctx.createGain(); this.efectos.connect(this.ctx.destination);
-    this.musica = this.ctx.createGain(); this.musica.connect(this.ctx.destination);
-    this.volumen();
-    setInterval(() => this.programarMusica(), 100);
-  },
-  volumen() { if (!this.ctx) return; this.efectos.gain.value = S.vol.efectos; this.musica.gain.value = S.vol.musica * 0.35; },
-  tono(f, dur = 0.12, tipo = 'sine', vol = 0.3, f2 = null, cuando = 0, salida = null) {
-    if (!this.ctx) return;
-    const t = this.ctx.currentTime + cuando, o = this.ctx.createOscillator(), g = this.ctx.createGain();
-    o.type = tipo; o.frequency.setValueAtTime(f, t);
-    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(g); g.connect(salida || this.efectos); o.start(t); o.stop(t + dur + 0.02);
-  },
-  agarrar() { this.tono(520, 0.08, 'triangle', 0.25, 760); },
-  soltar()  { this.tono(300, 0.1, 'triangle', 0.3, 200); },
-  no()      { this.tono(160, 0.18, 'square', 0.12, 120); },
-  listo()   { this.tono(880, 0.12, 'sine', 0.25); this.tono(1320, 0.18, 'sine', 0.2, null, 0.1); },
-  quema()   { this.tono(140, 0.4, 'sawtooth', 0.1, 70); },
-  cobro()   { [988, 1319, 1568].forEach((f, i) => this.tono(f, 0.14, 'square', 0.1, null, i * 0.07)); },
-  llega()   { this.tono(1200, 0.3, 'sine', 0.15); this.tono(1500, 0.4, 'sine', 0.1, null, 0.08); },
-  enojo()   { this.tono(330, 0.25, 'sawtooth', 0.12, 220); this.tono(220, 0.3, 'sawtooth', 0.12, 150, 0.2); },
-  tacho()   { this.tono(220, 0.15, 'square', 0.1, 90); },
-  helado()  { this.tono(600, 0.25, 'sine', 0.2, 900); },
-  corte()   { this.tono(900, 0.05, 'square', 0.12, 300); },
-  gaseosa() { this.tono(400, 0.3, 'sine', 0.15, 700); },
-  racha()   { [784, 988, 1175, 1568].forEach((f, i) => this.tono(f, 0.1, 'triangle', 0.15, null, i * 0.05)); },
-  // Musiquita en loop: acordes I-vi-IV-V con bajo y arpegio
-  programarMusica() {
-    if (!this.ctx || this.ctx.state !== 'running') return;
-    const acordes = [[261.6, 329.6, 392], [220, 261.6, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7]];
-    const corchea = 0.25;
-    while (this.proxNota < this.ctx.currentTime + 0.3) {
-      if (this.proxNota < this.ctx.currentTime) this.proxNota = this.ctx.currentTime + 0.05;
-      const ac = acordes[Math.floor(this.paso / 8) % 4], p = this.paso % 8, cuando = this.proxNota - this.ctx.currentTime;
-      if (p === 0 || p === 4) this.tono(ac[0] / 2, 0.4, 'sine', 0.5, null, cuando, this.musica);
-      const nota = ac[[0, 1, 2, 1, 0, 2, 1, 2][p]] * (p % 2 ? 2 : 1);
-      this.tono(nota, 0.2, 'triangle', 0.18, null, cuando, this.musica);
-      this.paso++; this.proxNota += corchea;
-    }
-  },
-};
+// El sonido está en sonido.js (Son) y los efectos en efectos.js (Fx).
 
 // ---------- Estado del día ----------
 let modo = 'titulo';   // titulo | inicioDia | jugando | pausa | resumen | tienda
@@ -161,6 +114,8 @@ function nuevoDia() {
     gaseosa: [null], tabla: [null], calentador: [null, null], racha: 0, mejorRacha: 0,
     freidora: Array(tiene('freidora2') ? 2 : 1).fill(null),
     heladero: [], mozoEspera: 0,
+    enVuelo: 0, estrVistas: 0, ticT: 0, avisoFinal: false, // efectos: plata que todavía vuela al contador, estrellas ya festejadas
+    impacientes: {},
     nueva: (MENU.find(m => m.desde === S.dia) || NOVEDADES.find(n => n.desde === S.dia && n.id === 'gaseosa') || {}).id || null, // receta que se estrena hoy (guía y marco de "nuevo")
     guiaHecha: false,
   };
@@ -208,26 +163,34 @@ function llegaCliente() {
   D.clientes[libres[0]] = { id: ++idCliente, cara: elegir(PERSONAS), tipo, pedido, pac: 1, total, saliendo: null, nuevo: true, tomo: false };
   if (tipo === 'apurado') pista('apurado', 'Apurado: espera menos y deja doble Propina.', 'cliente:' + libres[0]);
   if (tipo === 'importante') pista('importante', 'Importante: paga el doble.', 'cliente:' + libres[0]);
-  Son.llega(); sucio = true;
+  Son.tocar('llega'); Fx.pulso('cliente:' + libres[0], 'salta', '.persona'); sucio = true;
   return true;
 }
 
 function entregar(ci, ii, desde) {
   const c = D.clientes[ci];
   c.pedido[ii].hecho = true; sucio = true;
-  if (desde) volar(desde, `[data-t="cliente:${ci}"]`, c.pedido[ii]);
+  const sel = `[data-t="cliente:${ci}"]`;
+  // Llega al cliente: salta, anillo y estrellitas (la acción central lleva más respuesta)
+  const alLlegar = () => { Fx.pulso('cliente:' + ci, 'salta', '.persona'); Fx.anillo(sel + ' .persona', '#ffe27a', 70); Fx.estrellitas(sel + ' .persona', 5); };
+  if (desde) { Son.tocar('mozo'); volar(desde, sel, c.pedido[ii], alLlegar); } else alLlegar();
   if (c.pedido.every(p => p.hecho)) {
     const pago = c.pedido.reduce((s, p) => s + precio(p), 0) * (c.tipo === 'importante' ? CFG.importante.pago : 1);
     D.racha++; D.mejorRacha = Math.max(D.mejorRacha, D.racha);
     const mult = multRacha();
     const propina = Math.round(pago * CFG.propinaMax * c.pac * mult * (c.tipo === 'apurado' ? CFG.apurado.propina : 1));
     D.ventas += pago; D.propinas += propina; D.atendidos++;
-    if (CFG.racha.some(([n]) => n === D.racha)) { Son.racha(); pista('racha', `Racha: ${D.racha} clientes seguidos. Propina ×1,5.`, 'hud-racha'); }
+    if (CFG.racha.some(([n]) => n === D.racha)) { Son.tocar('racha'); Fx.pulso('hud-racha', 'pop'); pista('racha', `Racha: ${D.racha} clientes seguidos. Propina ×1,5.`, 'hud-racha'); }
     c.saliendo = 'feliz';
-    Son.cobro();
-    flotante(`[data-t="cliente:${ci}"]`, `+$${pago + propina}`);
+    // El cobro sube un semitono por cliente de la Racha (tope 12). La plata vuela al contador.
+    const tono = Son.semi(Math.min(D.racha, 12) - 1);
+    Son.tocar('cobro', tono); if (propina > 0) setTimeout(() => Son.tocar('propina', tono), 90);
+    flotante(sel, `+$${pago + propina}`);
+    const n = Math.min(8, Math.max(2, Math.round((pago + propina) / 4)));
+    const total = pago + propina; let falta = total; D.enVuelo += total;
+    Fx.monedas(sel + ' .persona', '#hud .dinero', n, i => { const v = i === n - 1 ? falta : Math.round(total / n); falta -= v; D.enVuelo -= v; Son.tocar('moneda', Son.semi(i)); Fx.animar('#hud .dinero', 'pop'); });
     setTimeout(() => { if (D.clientes[ci] === c) { D.clientes[ci] = null; sucio = true; } }, 600);
-  } else Son.soltar();
+  } else Son.tocar('soltar');
 }
 
 // Racha: clientes atendidos seguidos sin que nadie se vaya enojado (adaptado de la cadena de Diner Dash)
@@ -252,9 +215,9 @@ function agarrar(t) {
   if (k === 'tabla' && D.tabla[n]) {
     const s = D.tabla[n];
     if (s.cortes < cortesTabla()) { // cada clic es un corte; no se agarra hasta que está cortado
-      s.cortes++; Son.corte();
+      s.cortes++; Son.tocar('corte', 1 + s.cortes * 0.08); Fx.chispas(`[data-t="${t}"]`, 6, s.tipo === 'tomate' ? '#e23b2e' : '#5fbf3a');
       const el = document.querySelector(`[data-t="${t}"]`); if (el) { el.classList.remove('corta'); void el.offsetWidth; el.classList.add('corta'); }
-      if (s.cortes >= cortesTabla()) { Son.listo(); setTimeout(() => sucio = true, 170); }
+      if (s.cortes >= cortesTabla()) { Son.tocar('listo'); Fx.anillo(`[data-t="${t}"]`, '#3b8fe0'); setTimeout(() => sucio = true, 170); }
       return null;
     }
     D.tabla[n] = null; return { tipo: s.tipo, origen: t };
@@ -277,33 +240,33 @@ function soltar(t) {
   const [k, i] = t.split(':'), n = +i, h = mano;
   switch (k) {
     case 'tacho':
-      mano = null; Son.tacho(); return true;
+      mano = null; Son.tocar('tacho'); Fx.pulso(t, 'aplasta'); return true;
     case 'cajon': {
-      if (cajonDa(i) === h.tipo && !h.origen) { mano = null; Son.soltar(); return true; }
+      if (cajonDa(i) === h.tipo && !h.origen) { mano = null; Son.tocar('soltar'); Fx.pulso(t, 'aplasta'); return true; }
       return false;
     }
     case 'plato': return soltarEnPlato(n, h);
     case 'plancha':
-      if (h.tipo.startsWith('carne') && !D.plancha[n]) { D.plancha[n] = { t: h.t || 0 }; mano = null; Son.soltar(); return true; }
+      if (h.tipo.startsWith('carne') && !D.plancha[n]) { D.plancha[n] = { t: h.t || 0 }; mano = null; Son.tocar('soltar'); Fx.pulso(t, 'aplasta'); return true; }
       return false;
     case 'horno':
-      if (h.tipo === 'plato' && h.dish.tipo === 'pizza' && !D.horno[n]) { D.horno[n] = h.dish; mano = null; Son.soltar(); return true; }
+      if (h.tipo === 'plato' && h.dish.tipo === 'pizza' && !D.horno[n]) { D.horno[n] = h.dish; mano = null; Son.tocar('soltar'); Fx.pulso(t, 'aplasta'); return true; }
       return false;
     case 'freidora':
-      if (h.tipo.startsWith('papas') && !D.freidora[n]) { D.freidora[n] = { t: h.t || 0 }; mano = null; Son.soltar(); return true; }
+      if (h.tipo.startsWith('papas') && !D.freidora[n]) { D.freidora[n] = { t: h.t || 0 }; mano = null; Son.tocar('soltar'); Fx.pulso(t, 'aplasta'); return true; }
       return false;
     case 'gaseosa':
-      if (h.tipo === 'vaso' && !D.gaseosa[n]) { D.gaseosa[n] = { t: h.t || 0 }; mano = null; Son.gaseosa(); return true; }
+      if (h.tipo === 'vaso' && !D.gaseosa[n]) { D.gaseosa[n] = { t: h.t || 0 }; mano = null; Son.tocar('gaseosa'); Fx.pulso(t, 'aplasta'); return true; }
       return false;
     // Calentador: la carne y las papas ya hechas esperan ahí sin quemarse
     case 'calentador':
-      if ((h.tipo === 'carne' || h.tipo === 'papas') && !D.calentador[n]) { D.calentador[n] = h.tipo; mano = null; Son.soltar(); return true; }
+      if ((h.tipo === 'carne' || h.tipo === 'papas') && !D.calentador[n]) { D.calentador[n] = h.tipo; mano = null; Son.tocar('soltar'); Fx.pulso(t, 'aplasta'); return true; }
       return false;
     case 'tabla':
-      if (ENTEROS[h.tipo] && !D.tabla[n]) { D.tabla[n] = { tipo: ENTEROS[h.tipo], cortes: 0 }; mano = null; Son.soltar(); return true; }
+      if (ENTEROS[h.tipo] && !D.tabla[n]) { D.tabla[n] = { tipo: ENTEROS[h.tipo], cortes: 0 }; mano = null; Son.tocar('soltar'); Fx.pulso(t, 'aplasta'); return true; }
       return false;
     case 'maquina':
-      if (h.tipo === 'cucurucho') { h.tipo = 'helado'; Son.helado(); return true; }
+      if (h.tipo === 'cucurucho') { h.tipo = 'helado'; Son.tocar('helado'); Fx.estrellitas(`[data-t="${t}"]`, 4); Fx.pulso(t, 'aplasta'); return true; }
       return false;
     case 'cliente': {
       const c = D.clientes[n];
@@ -311,7 +274,7 @@ function soltar(t) {
       // La gaseosa no se pide: se regala y le llena la paciencia (Diner Dash, ver INVESTIGACION.md). Una por cliente.
       if (h.tipo === 'gaseosa') {
         if (c.tomo) return false;
-        c.tomo = true; c.pac = 1; mano = null; Son.helado(); sucio = true;
+        c.tomo = true; c.pac = 1; mano = null; Son.tocar('tomar'); Fx.pulso(t, 'salta', '.persona'); Fx.anillo(`[data-t="${t}"] .barra`, '#3cb357', 80); sucio = true;
         if (D.nueva === 'gaseosa') D.guiaHecha = true;
         return true;
       }
@@ -327,6 +290,7 @@ function soltar(t) {
 }
 
 function soltarEnPlato(n, h) {
+  const t = 'plato:' + n;
   const p = D.platos[n];
   if (!p) {
     if (h.tipo === 'pan') D.platos[n] = { tipo: 'hamburguesa', capas: ['pan'] };
@@ -338,7 +302,12 @@ function soltarEnPlato(n, h) {
   } else if (p.tipo === 'pizza' && estadoHorno(p.t) === 'cruda' && ['salsa', 'queso', 'pepperoni'].includes(h.tipo) && !p.capas.includes(h.tipo)) {
     p.capas.push(h.tipo);
   } else return false;
-  mano = null; Son.soltar(); return true;
+  mano = null; Fx.pulso(t, 'aplasta');
+  const d = D.platos[n];
+  const pide = d && D.clientes.some(c => c && !c.saliendo && c.pedido.some(p => !p.hecho && p.tipo === d.tipo && p.capas && mismas(p.capas, d.capas)));
+  if (pide && d.capas.length > 1) { Son.tocar('completo'); Fx.estrellitas(`[data-t="${t}"]`, 5); }
+  else Son.tocar(d && d.capas ? 'capa' : 'soltar', d && d.capas ? Son.semi(d.capas.length * 2) : 1);
+  return true;
 }
 
 // Si lo soltás en cualquier lado, vuelve a donde estaba
@@ -365,7 +334,7 @@ function pista(clave, texto, ancla, seg = 4) { S.vistos = S.vistos || {}; if (S.
 function nop(t) {
   if (t && t.startsWith('cliente:') && mano?.tipo === 'gaseosa') pista('ya-tomo', 'Ya tomó una. Es una gaseosa por cliente.', t, 3);
   else if (t && t.startsWith('cliente:') && mano) pista('mal-pedido', 'No es lo que pidió. Mirá su globo.', t, 3);
-  if (t && t.startsWith('plato:') && mano && ENTEROS[mano.tipo]) pista('cortar', mano.tipo === 'lechuga_entera' ? 'Primero cortala en la Tabla.' : 'Primero cortalo en la Tabla.', 'tabla:0', 3); const el = document.querySelector(`[data-t="${t}"]`); if (el) { el.classList.remove('nop'); void el.offsetWidth; el.classList.add('nop'); } Son.no(); }
+  if (t && t.startsWith('plato:') && mano && ENTEROS[mano.tipo]) pista('cortar', mano.tipo === 'lechuga_entera' ? 'Primero cortala en la Tabla.' : 'Primero cortalo en la Tabla.', 'tabla:0', 3); const el = document.querySelector(`[data-t="${t}"]`); if (el) { el.classList.remove('nop'); void el.offsetWidth; el.classList.add('nop'); } Son.tocar('no'); }
 
 function alApretar(e) {
   if (e.button === 2) return;
@@ -376,7 +345,7 @@ function alApretar(e) {
     const t = objetivo(e);
     if (!t) return;
     const cosa = agarrar(t);
-    if (cosa) { mano = cosa; apretado.agarroRecien = true; Son.agarrar(); sucio = true; moverMano(e); }
+    if (cosa) { mano = cosa; apretado.agarroRecien = true; Son.tocar('agarrar'); sucio = true; moverMano(e); }
   }
 }
 function alMover(e) {
@@ -441,8 +410,11 @@ let ultimo = performance.now();
 function bucle(ahora) {
   const dt = Math.min(0.1, (ahora - ultimo) / 1000) * DBG.velocidad; ultimo = ahora;
   if (modo === 'jugando') paso(dt);
+  Son.ambienteMusical(modo, D ? D.clientes.filter(c => c && !c.saliendo).length : 0, !!D && modo === 'jugando' && !D.fin && CFG.duracionDia - D.t <= 20);
+  if (D && modo === 'jugando') efectosCocina(dt);
   if (D && (modo === 'jugando' || modo === 'pausa' || modo === 'inicioDia')) {
     if (sucio) { dibujarCocina(); sucio = false; }
+    Fx.reaplicar();
     actualizarBarras();
     dibujarConsejo();
   }
@@ -458,12 +430,12 @@ function paso(dt) {
     if (!c || c.saliendo) return;
     if (DBG.paciencia) c.pac -= dt / c.total;
     if (c.pac <= 0) {
-      c.pac = 0; c.saliendo = 'enojado'; D.perdidos++; D.racha = 0; pista('se-fue', 'Se fue sin comer. No pagó.', 'cliente:' + i, 3); Son.enojo(); sucio = true;
+      c.pac = 0; c.saliendo = 'enojado'; D.perdidos++; const rachaAntes = D.racha; D.racha = 0; pista('se-fue', 'Se fue sin comer. No pagó.', 'cliente:' + i, 3); Son.tocar('enojo'); if (CFG.racha.some(([n]) => rachaAntes >= n)) Son.tocar('rachaCorta'); sucio = true;
       setTimeout(() => { if (D.clientes[i] === c) { D.clientes[i] = null; sucio = true; } }, 600);
     }
   });
 
-  const avanzar = (arr, k, estado, v = 1) => arr.forEach((s, i) => { if (!s) return; const antes = estado(s.t); s.t += dt * v; const ahora = estado(s.t); if (antes !== ahora) { sucio = true; if (ahora === 'quemada') { Son.quema(); if (k === 'gaseosa') pista('rebalso', 'Se rebalsó. Tiralo al Tacho.', k + ':' + i); else pista('quemado', 'Se quemó. Tirala al Tacho.', k + ':' + i); } else Son.listo(); } });
+  const avanzar = (arr, k, estado, v = 1) => arr.forEach((s, i) => { if (!s) return; const antes = estado(s.t); s.t += dt * v; const ahora = estado(s.t); if (antes !== ahora) { sucio = true; const sel = `[data-t="${k}:${i}"]`; if (ahora === 'quemada') { Son.tocar('quema'); Fx.chispas(sel, 12); Fx.humo(sel); if (k === 'gaseosa') pista('rebalso', 'Se rebalsó. Tiralo al Tacho.', k + ':' + i); else pista('quemado', 'Se quemó. Tirala al Tacho.', k + ':' + i); } else { Son.tocar('listo'); Fx.anillo(sel, '#3b8fe0'); Fx.estrellitas(sel, 3); } } });
   avanzar(D.plancha, "plancha", estadoPlancha, vel());
   avanzar(D.horno, "horno", estadoHorno, tiene('hornoR') ? 7 / 5 : 1);
   avanzar(D.gaseosa, "gaseosa", estadoGaseosa);
@@ -582,6 +554,7 @@ function actualizarBarras() {
     const el = document.querySelector(`[data-t="cliente:${i}"]`); if (!el) return;
     const bar = el.querySelector('.barra i'), cara = el.querySelector('.cara');
     if (bar) { bar.style.width = (c.pac * 100) + '%'; bar.style.background = c.pac > 0.6 ? '#3cb357' : c.pac > 0.3 ? '#f0b429' : '#e23b2e'; }
+    el.classList.toggle('apura', !c.saliendo && c.pac <= 0.3);
     if (cara) { const m = c.saliendo === 'feliz' || (!c.saliendo && c.pac > 0.6) ? 'feliz' : c.pac > 0.3 ? 'normal' : 'enojado'; const src = `arte/cliente${c.cara}_${m}.png`; if (!cara.src.endsWith(src)) cara.src = src; }
   });
   const prog = (k, arr, p, val = s => s.t) => arr.forEach((s, i) => {
@@ -600,15 +573,52 @@ function actualizarBarras() {
   const ll = tiene('canilla') ? 2 : CFG.gaseosa.coccion;
   prog('gaseosa', D.gaseosa, { coccion: ll, quema: ll + CFG.gaseosa.quema - CFG.gaseosa.coccion });
   D.tabla.forEach((s, i) => { const el = document.querySelector(`[data-prog="tabla:${i}"]`); if (el) { el.style.width = s ? Math.min(100, s.cortes / cortesTabla() * 100) + '%' : 0; el.style.background = '#f5c542'; } });
-  const hoy = D.ventas + D.propinas, meta = CFG.meta(S.dia);
+  const hoy = Math.round(D.ventas + D.propinas - D.enVuelo), meta = CFG.meta(S.dia);
   const nE = estrellasDe(hoy), clE = nE + '';
+  festejarEstrellas(nE);
   const est = $('#hud .estrellas'); if (est.dataset.n !== clE) { est.dataset.n = clE; est.innerHTML = [0, 1, 2].map(k => img(k < nE ? 'estrella_llena' : 'estrella_vacia', k < nE ? 'llena' : '')).join(''); }
   const rr = $('#hud-racha'), m = multRacha(), txt = m > 1 ? `Racha ×${String(m).replace('.', ',')}` : '';
   if (rr.textContent !== txt) { rr.textContent = txt; rr.classList.remove('sube'); void rr.offsetWidth; if (txt) rr.classList.add('sube'); }
   $('#hud .dia').textContent = `Día ${S.dia}`;
   $('#hud .reloj i').style.width = (Math.max(0, 1 - D.t / CFG.duracionDia) * 100) + '%';
+  $('#hud .tiempo').classList.toggle('apuro', !D.fin && CFG.duracionDia - D.t <= 20);
   $('#hud .plata').innerHTML = `<span class="${hoy >= meta ? 'ok' : ''}">$${hoy}</span> / $${meta}${hoy >= meta ? ' ✔' : ''}`;
   $('#hud .meta i').style.width = Math.min(100, hoy / meta * 100) + '%';
+}
+
+// ---------- Efectos de la cocina (cada cuadro) ----------
+// Vapor sobre lo listo, humo sobre lo quemado, tic-tac 2 s antes de quemarse, chisporroteo y burbujeo,
+// aviso de los últimos 20 s y el pie que golpea del cliente impaciente.
+function efectosCocina(dt) {
+  const est = (arr, k, estado) => arr.forEach((s, i) => {
+    if (!s) return;
+    const e = estado(s.t), sel = `[data-t="${k}:${i}"]`;
+    if (e === 'cocida' && Math.random() < dt * 4) Fx.vapor(sel);
+    if (e === 'quemada' && Math.random() < dt * 5) Fx.humo(sel);
+  });
+  est(D.plancha, 'plancha', estadoPlancha); est(D.horno, 'horno', estadoHorno); est(D.freidora, 'freidora', estadoFreidora);
+  // tic-tac: cuando algo está a 2 s o menos de quemarse (el lugar ya titila en naranja)
+  const porQuemar = (arr, p, v = 1) => arr.some(s => s && s.t >= p.coccion && (p.quema - s.t) / v <= 2);
+  const peligro = (!tiene('parrillero') && porQuemar(D.plancha, CFG.plancha, vel())) || porQuemar(D.horno, CFG.horno, tiene('hornoR') ? 7 / 5 : 1) || porQuemar(D.freidora, CFG.freidora);
+  if (DBG.quema && peligro) { D.ticT -= dt; if (D.ticT <= 0) { Son.tocar('tic'); D.ticT = 0.5; } } else D.ticT = 0;
+  Son.loop('plancha', D.plancha.filter(s => s && estadoPlancha(s.t) !== 'quemada').length);
+  Son.loop('freidora', D.freidora.filter(s => s && estadoFreidora(s.t) !== 'quemada').length);
+  if (!D.avisoFinal && !D.fin && CFG.duracionDia - D.t <= 20) { D.avisoFinal = true; Son.tocar('quedan20'); Fx.animar('#hud .tiempo', 'pop'); }
+  D.clientes.forEach(c => {
+    if (!c || c.saliendo) return;
+    if (c.pac <= 0.3 && !D.impacientes[c.id]) { D.impacientes[c.id] = 1; Son.tocar('impaciente'); }
+  });
+}
+// Cada estrella nueva del Día se festeja cuando llega la plata; la primera es la Meta (confeti y fanfarria, sin pausar).
+function festejarEstrellas(n) {
+  if (n <= D.estrVistas) { D.estrVistas = Math.min(D.estrVistas, n); return; }
+  D.estrVistas = n;
+  setTimeout(() => {
+    const img = document.querySelectorAll('#hud .estrellas img')[n - 1];
+    Fx.estrellitas(img, 8);
+    if (n === 1) { Son.tocar('meta'); Fx.confeti('#hud .dinero', 70); Son.tocar('confeti'); }
+    else Son.tocar('estrella', Son.semi((n - 1) * 3));
+  }, 30);
 }
 
 // Estrellas del día: 1 con la Meta, 2 y 3 con más plata (Overcooked, ver INVESTIGACION.md)
@@ -767,17 +777,8 @@ function dibujarMano() {
   manoDibujada = clave;
   m.innerHTML = mano ? `<div>${htmlCosa(mano)}</div>` : '';
 }
-function volar(desdeSel, haciaSel, cosa) {
-  const a = document.querySelector(desdeSel), b = document.querySelector(haciaSel);
-  if (!a || !b) return;
-  const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
-  const el = document.createElement('div'); el.className = 'volando';
-  el.innerHTML = `<div style="transform:translate(-50%,-50%)">${htmlCosa(cosa.tipo === 'plato' || cosa.capas ? cosa : { tipo: cosa.tipo }, 'mini')}</div>`;
-  document.body.appendChild(el);
-  el.animate([
-    { left: ra.left + ra.width / 2 + 'px', top: ra.top + ra.height / 2 + 'px', transform: `scale(${escala})` },
-    { left: rb.left + rb.width / 2 + 'px', top: rb.top + rb.height / 2 + 'px', transform: `scale(${escala * 0.6})` },
-  ], { duration: 450, easing: 'ease-in-out' }).onfinish = () => el.remove();
+function volar(desdeSel, haciaSel, cosa, alLlegar) {
+  Fx.arco(desdeSel, haciaSel, htmlCosa(cosa.tipo === 'plato' || cosa.capas ? cosa : { tipo: cosa.tipo }, 'mini'), alLlegar);
 }
 function flotante(sel, texto) {
   const el = document.querySelector(sel); if (!el) return;
@@ -787,7 +788,7 @@ function flotante(sel, texto) {
 }
 
 // ---------- Pantallas ----------
-function capa(html) { const c = $('#capa'); c.innerHTML = html; c.classList.toggle('visible', !!html); }
+function capa(html) { const c = $('#capa'); if (html) Son.tocar('panel'); c.innerHTML = html; c.classList.toggle('visible', !!html); }
 
 function pantallaTitulo() {
   modo = 'titulo'; $('#hud').style.visibility = 'hidden';
@@ -820,9 +821,11 @@ function pausar() {
   capa(`<div class="panel"><h2>Pausa</h2>
     <div class="ajuste">🎵 Música <input type="range" id="v-musica" min="0" max="1" step="0.05" value="${S.vol.musica}"></div>
     <div class="ajuste">🔊 Efectos <input type="range" id="v-efectos" min="0" max="1" step="0.05" value="${S.vol.efectos}"></div>
+    <div class="ajuste">Menos movimiento <button class="btn sec chico" id="b-mov">${S.menosMov ? 'Sí' : 'No'}</button></div>
     <button class="btn" id="b-volver">Seguir</button><button class="btn sec" id="b-reiniciar">Reiniciar día</button></div>`);
+  $('#b-mov').onclick = () => { S.menosMov = !S.menosMov; guardar(); $('#b-mov').textContent = S.menosMov ? 'Sí' : 'No'; document.body.classList.toggle('menos-mov', !!S.menosMov); };
   $('#v-musica').oninput = e => { S.vol.musica = +e.target.value; Son.volumen(); guardar(); };
-  $('#v-efectos').oninput = e => { S.vol.efectos = +e.target.value; Son.volumen(); guardar(); Son.agarrar(); };
+  $('#v-efectos').oninput = e => { S.vol.efectos = +e.target.value; Son.volumen(); guardar(); Son.tocar('agarrar'); };
   $('#b-volver').onclick = () => { capa(''); modo = 'jugando'; };
   $('#b-reiniciar').onclick = () => prepararDia();
 }
@@ -849,7 +852,18 @@ function terminarDia() {
     </table>
     <p class="grande">${ok ? '¡Meta cumplida!' : `No llegaste a la meta. Repetís el día ${dia}.`}</p>
     <button class="btn" id="b-tienda">Tienda</button></div>`);
-  ok ? Son.cobro() : Son.enojo();
+  Son.callarLoops(); Son.stinger(ok ? 'finOk' : 'finNo');
+  // Las estrellas caen de a una (cada una más aguda) y el total cuenta hasta el final. Un clic lo termina todo.
+  const fila = $('.tabla .total td:last-child'), timers = [];
+  let terminado = false;
+  const terminar = () => { if (terminado) return; terminado = true; timers.forEach(clearTimeout); fila.textContent = '$' + total; };
+  u.forEach((v, k) => { if (k < nE) timers.push(setTimeout(() => { Son.tocar('estrella', Son.semi(k * 3)); Fx.estrellitas(document.querySelectorAll('.estrellas-cierre > div')[k], 8); if (k === nE - 1 && ok) Fx.confeti(null, 90); }, (0.25 + k * 0.3) * 1000 + 250)); });
+  if (!Fx.menosMov() && total > 0) {
+    fila.textContent = '$0';
+    const pasos = 20;
+    for (let i = 1; i <= pasos; i++) timers.push(setTimeout(() => { fila.textContent = '$' + Math.round(total * i / pasos); if (i % 2) Son.tocar('contar', 1 + i / pasos); if (i === pasos) terminado = true; }, 400 + i * 35));
+  }
+  $('#capa .panel').addEventListener('pointerdown', terminar);
   $('#b-tienda').onclick = pantallaTienda;
 }
 
@@ -866,7 +880,7 @@ function pantallaTienda() {
   document.querySelectorAll('[data-comprar]').forEach(b => b.onclick = () => {
     const p = TIENDA.find(x => x.id === b.dataset.comprar);
     if (S.plata < p.precio) return;
-    S.plata -= p.precio; S.mejoras[p.id] = true; guardar(); Son.cobro(); pantallaTienda();
+    S.plata -= p.precio; S.mejoras[p.id] = true; guardar(); Son.tocar('compra'); const r = b.closest('.producto'); const rc = r && r.getBoundingClientRect(); pantallaTienda(); if (rc) { const o = document.createElement('div'); o.style.cssText = `position:fixed;left:${rc.left}px;top:${rc.top}px;width:${rc.width}px;height:${rc.height}px;pointer-events:none`; document.body.appendChild(o); Fx.estrellitas(o, 10); Fx.confeti(o, 24); setTimeout(() => o.remove(), 50); }
   });
   $('#b-dia').onclick = prepararDia;
 }
@@ -887,6 +901,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') modo === 'pa
 document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(); });
 $('#b-pausa').addEventListener('click', pausar);
 ajustar();
+document.body.classList.toggle('menos-mov', !!S.menosMov);
 pantallaTitulo();
 requestAnimationFrame(bucle);
 
