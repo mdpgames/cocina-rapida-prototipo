@@ -358,3 +358,124 @@ body.menos-mov #hud .estrellas img.llena, body.menos-mov .estrellas-cierre .gana
 @media (prefers-reduced-motion: reduce) {
   .cliente.apura .persona, #hud .tiempo.apuro .reloj i { animation: none !important; }
 }
+
+/* ================= Fases 2 a 6 del plan de nivelación (14/12/2026) · reglas en documentos/INVESTIGACION.md ================= */
+body { touch-action: none; } /* táctil: tocar y arrastrar sin que la página se mueva ni haga zoom */
+/* Lugar: el fondo cambia de tono cada Semana; el mostrador toma el color del lugar o de la decoración */
+#escenario::before { filter: var(--filtro-lugar, saturate(1)) saturate(.5) contrast(.75) brightness(1.08) blur(2px); }
+#clientes { background-color: var(--mostrador, #b5855a); }
+#clientes::before { opacity: .55; }
+/* Decoración (solo se ve; no se toca) */
+#deco { position: absolute; inset: 0; pointer-events: none; }
+#deco .deco-techo { position: absolute; left: 380px; right: 20px; top: 66px; height: 60px; background: repeat-x center / auto 60px; }
+#deco .deco-planta { position: absolute; width: 96px; height: 96px; bottom: 236px; }
+#deco .deco-planta.izq { left: 372px; } #deco .deco-planta.der { right: 6px; }
+#deco .deco-cartel { position: absolute; width: 120px; height: 120px; right: 24px; top: 70px; }
+
+/* Familia: ocupa 2 lugares del mostrador (el de abajo queda reservado) y muestra 2 caras */
+.cliente.reservado { display: none; }
+.cliente.familia { height: 378px; align-items: flex-start; padding-top: 18px; }
+.cliente.familia .globo { height: 330px; flex-wrap: wrap; align-content: center; }
+.cliente.familia .persona2 { position: absolute; left: 8px; top: 150px; }
+.cliente.familia .barra { bottom: 8px; }
+/* Cara impaciente: gota de sudor (además del pie que golpea) */
+.cliente.sudor::after { content: ""; position: absolute; left: 92px; top: 16px; width: 16px; height: 22px; background: #7cc7ff; border: 2px solid #3b6f99; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; }
+/* Combo: bolsita en el globo; se pinta entera cuando el cliente ya tomó la Gaseosa */
+.cliente img.combo-ico { position: absolute; right: 4px; top: 4px; width: 46px; height: 46px; filter: grayscale(.8) opacity(.7); }
+.cliente img.combo-ico.ok { filter: none; }
+/* Fila en la puerta (arriba del mostrador): cara chica y barrita de paciencia */
+#fila { position: absolute; left: 12px; right: 12px; top: 12px; height: 96px; display: flex; gap: 8px; z-index: 2; }
+#fila .en-fila { position: relative; width: 84px; height: 96px; border-radius: 14px; background: #fff3dc; border: 3px solid #7a4a28; overflow: hidden; }
+#fila .en-fila img.cara { width: 76px; height: 76px; display: block; margin: 0 auto; }
+#fila .en-fila img.cara2 { position: absolute; width: 44px; height: 44px; right: -4px; top: 30px; }
+#fila .barrita { position: absolute; left: 6px; right: 6px; bottom: 5px; height: 8px; border-radius: 4px; background: #5d3a22; overflow: hidden; }
+#fila .barrita i { display: block; height: 100%; width: 100%; background: #f0b429; }
+
+/* Punto de la carne: ícono redondo de corte de carne (rosa = jugosa, marrón = bien cocida), además del color de la barra */
+.punto { position: absolute; right: -4px; bottom: -4px; width: 38px; height: 38px; border-radius: 50%; border: 3px solid #4a2e1a; z-index: 8; }
+.punto-jugosa { background: radial-gradient(circle, #ff6f91 0 42%, #8d5a2b 46%); }
+.punto-bien { background: radial-gradient(circle, #a8743f 0 30%, #6b3a1f 34%); }
+
+/* Platos sucios y Pileta */
+.plato.sucio img.plato-sucio { width: 92%; height: 92%; object-fit: contain; }
+.plato.sin-plato { background: none; border: 4px dashed rgba(93,58,34,.45); border-radius: 50%; }
+.pileta .lugar { width: 116px; height: 100px; background: url(arte/pileta.png) center / contain no-repeat; }
+.pileta .lugar img.plato-sucio { width: 70px; height: 70px; }
+.estacion.pileta { background: #4a3324; align-self: center; }
+/* Licuadora y Matafuego */
+.licuadora .lugar { width: 100px; height: 130px; background: url(arte/licuadora.png) center / contain no-repeat; align-items: flex-start; padding-top: 10px; }
+.licuadora .lugar .it img.ing { width: 60px; height: 60px; }
+.matafuego .lugar { width: 74px; height: 130px; }
+.matafuego .lugar img { width: 78px; }
+.lugar.corta { animation: sacude .16s; }
+/* Fuego: llamas sobre el lugar; el lugar queda bloqueado hasta apagarlo */
+.lugar img.fuego { position: absolute; left: -8%; top: -30%; width: 116%; height: 116%; object-fit: contain; pointer-events: none; z-index: 5; animation: llama .35s ease-in-out infinite alternate; }
+@keyframes llama { to { transform: scaleY(1.08) translateY(-3px); } }
+.lugar.en-fuego { box-shadow: 0 0 0 5px #ff5722; }
+.lugar.en-fuego::after { content: "!"; position: absolute; top: -12px; right: -12px; width: 34px; height: 34px; border-radius: 50%; background: #ff5722; color: #fff; font: bold 22px/34px "Fredoka", sans-serif; text-align: center; border: 2px solid #fff; z-index: 6; }
+/* Mejoras que se ven: borde dorado más fuerte en cada nivel */
+.estacion.mej-1 { box-shadow: inset 0 0 0 3px #c99a3c; }
+.estacion.mej-2 { box-shadow: inset 0 0 0 4px #e6b94d; }
+.estacion.mej-3 { box-shadow: inset 0 0 0 5px #ffd86b, 0 0 16px rgba(255,216,107,.7); }
+
+/* Mano que señala tras 5 s sin hacer nada (sin texto) */
+#mano-ayuda { position: absolute; display: none; z-index: 26; width: 80px; pointer-events: none; animation: senala .6s ease-in-out infinite alternate; }
+#mano-ayuda img { width: 80px; height: 80px; display: block; filter: drop-shadow(0 4px 0 rgba(0,0,0,.3)); }
+@keyframes senala { to { transform: translateY(14px); } }
+/* Cuenta 3-2-1 al volver de la Pausa */
+#cuenta { position: absolute; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center; font: 700 220px/1 "Fredoka", sans-serif; color: #fff3dc; -webkit-text-stroke: 10px #3b2414; paint-order: stroke fill; background: rgba(43,29,20,.35); pointer-events: none; }
+/* Corte de luz: la cocina se oscurece */
+body.sin-luz #cocina { filter: brightness(.5) saturate(.6); transition: filter .4s; }
+/* Lluvia sobre el mostrador */
+body.lluvia #clientes::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3; background: repeating-linear-gradient(105deg, transparent 0 22px, rgba(190,220,255,.35) 22px 24px); background-size: 100% 120px; animation: lluvia .5s linear infinite; }
+@keyframes lluvia { to { background-position: -30px 120px; } }
+
+/* El Chef entre Días: cara y globo plano (informa, no es botón) */
+.chef { display: flex; align-items: center; gap: 16px; margin: 14px auto 0; max-width: 860px; text-align: left; }
+.chef img.chef-cara { width: 132px; height: 132px; flex: none; border-radius: 50%; background: #ffe7c2; border: 4px solid #5d3a22; object-fit: cover; }
+.chef .chef-dice { position: relative; flex: 1; background: #f4e1c1; border-radius: 18px; padding: 10px 20px; }
+.chef .chef-dice::before { content: ""; position: absolute; left: -16px; top: 46px; border: 10px solid transparent; border-right: 16px solid #f4e1c1; border-left: 0; }
+.panel .chef p { font-size: 26px; margin: 6px 0; }
+.manana { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 26px !important; font-weight: 700; color: #5d3a22; }
+.manana img.manana-img { width: 56px; height: 56px; }
+.panel.cierre { padding: 26px 48px; }
+.panel.cierre h2 { margin-bottom: 6px; }
+.panel.cierre .tabla { font-size: 24px; margin: 8px auto; }
+.panel.cierre .tabla tr.total td { font-size: 28px; }
+.tabla tr.extra td { color: #1d7a34; }
+.panel.inicio .chef { margin-top: 6px; }
+.sutil.record { font-size: 22px; margin-top: 18px; }
+
+/* Opciones: filas "nombre + SÍ / NO" */
+.panel.opciones { min-width: 700px; }
+.opcion { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 10px 0; border-bottom: 2px solid #ead6b5; text-align: left; }
+.opcion b { display: block; font-size: 30px; }
+.opcion span { display: block; font-size: 20px; color: #6b4e38; max-width: 420px; }
+.btn.interruptor { margin: 0; min-width: 130px; min-height: 60px; padding: 8px 20px; font-size: 28px; }
+.btn.interruptor:not(.on) { background: #8a6a50; color: #fff; box-shadow: 0 6px 0 #5d4636; }
+
+/* Tienda con pestañas, niveles y decoración */
+.panel.tienda-panel { padding: 24px 40px; }
+.pestanas-tienda .btn { margin: 4px 6px; font-size: 24px; padding: 10px 28px; }
+.tienda-panel .tienda { max-height: 520px; overflow-y: auto; padding: 4px; }
+.producto .pips { display: flex; gap: 6px; }
+.producto .pips i { width: 14px; height: 14px; border-radius: 50%; background: #e3d7c8; border: 2px solid #8a6a50; }
+.producto .pips i.on { background: #ffad4d; border-color: #c97a2a; }
+.producto i.muestra { display: block; width: 76px; height: 76px; border-radius: 50%; border: 4px solid #5d3a22; }
+.producto.puesta { border-color: #3cb357; }
+.producto span { min-height: 0; }
+
+/* Letra grande (Opciones): textos de lectura un 30 % más grandes */
+body.letra-grande #consejo { font-size: 34px; max-width: 560px; }
+body.letra-grande .panel p, body.letra-grande .panel .chef p { font-size: 34px; }
+body.letra-grande .opcion span, body.letra-grande .producto span { font-size: 26px; }
+body.letra-grande #aviso { font-size: 30px; }
+body.letra-grande .tabla { font-size: 30px; }
+
+/* Teléfono vertical: por ahora solo horizontal */
+#girar { position: fixed; inset: 0; z-index: 3000; display: none; align-items: center; justify-content: center; background: #2b1d14; color: #fff3dc; font: 600 30px/1.3 "Fredoka", sans-serif; text-align: center; padding: 30px; }
+@media (orientation: portrait) and (pointer: coarse) { #girar { display: flex; } }
+
+body.menos-mov #mano-ayuda, body.menos-mov .lugar img.fuego, body.menos-mov #clientes::after, body.menos-mov .lugar.corta { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { #mano-ayuda, .lugar img.fuego, #clientes::after, .lugar.corta { animation: none !important; } }
+.estacion.matafuego { background: #4a3324; align-self: center; }

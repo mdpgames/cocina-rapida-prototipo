@@ -192,13 +192,14 @@
   const lugares = () => {
     if (!D) return;
     const ajustarL = (k, n) => { D[k] = D[k].slice(0, n); while (D[k].length < n) D[k].push(null); };
-    ajustarL('plancha', tiene('plancha3') ? 3 : 2); ajustarL('freidora', tiene('freidora2') ? 2 : 1);
+    ajustarL('plancha', valorMejora('plancha3', 2)); ajustarL('freidora', valorMejora('freidora2', 1));
     sucio = true;
   };
   const tiendaCambio = () => { guardar(); lugares(); if (modo === 'tienda') pantallaTienda(); };
   const armarItem = tipo => {
     if (tipo === 'hamburguesa') { const ex = ['lechuga', 'tomate', 'queso'].filter(() => Math.random() < 0.5); return { tipo, capas: ['pan', 'carne', ...ex] }; }
     if (tipo === 'pizza') return { tipo, capas: ['masa', 'salsa', 'queso', ...(Math.random() < 0.5 ? ['pepperoni'] : [])] };
+    if (tipo === 'pancho') return { tipo, capas: ['pan_pancho', 'salchicha'] };
     return { tipo };
   };
   const primero = () => {
@@ -221,7 +222,7 @@
   MENU.forEach(m => b(f, m.nombre, () => irDia(m.desde)));
   NOVEDADES.forEach(n => b(f, (t => t[0].toUpperCase() + t.slice(1))(n.titulo.replace('Nuevo: ', '')), () => irDia(n.desde)));
   f = fila();
-  b(f, 'Desbloquear todo', () => { S.dia = Math.max(S.dia, ...MENU.map(m => m.desde)); TIENDA.forEach(t => S.mejoras[t.id] = true); guardar(); prepararDia(); msg('Todas las recetas, mejoras y ayudantes.'); });
+  b(f, 'Desbloquear todo', () => { S.dia = Math.max(S.dia, ...MENU.map(m => m.desde)); TIENDA.forEach(t => S.mejoras[t.id] = t.niveles.length); guardar(); prepararDia(); msg('Todas las recetas, mejoras y ayudantes.'); });
   b(f, 'Reiniciar día', () => { if (!D) return msg('No hay día en juego.'); prepararDia(); msg('Día reiniciado.'); }, { off: () => !D });
   sub('Reloj');
   f = fila(); [0, 0.5, 1, 2, 4].forEach(v => b(f, v === 0 ? 'Frenar' : fmt(v) + '×', () => { DBG.velocidad = v; msg(v ? `Velocidad ${fmt(v)}×.` : 'Juego frenado. Podés agarrar y soltar igual.'); }, { on: () => DBG.velocidad === v }));
@@ -243,19 +244,28 @@
   f = fila(); si(f, 'Llegan clientes', 'llegada'); si(f, 'La paciencia baja', 'paciencia');
   sub('Traer un cliente');
   let tipoElegido = '', recetaElegida = '';
-  f = fila(); [['', 'Al azar'], ['normal', 'Normal'], ['apurado', 'Apurado'], ['importante', 'Importante']].forEach(([v, t]) => b(f, t, () => tipoElegido = v, { on: () => tipoElegido === v }));
+  f = el('div', 'grilla', null, destino); [['', 'Al azar'], ['normal', 'Normal'], ['apurado', 'Apurado'], ['importante', 'Importante'], ['tranquilo', 'Tranquilo'], ['critico', 'Crítico'], ['familia', 'Familia'], ['combo', 'Combo']].forEach(([v, t]) => b(f, t, () => tipoElegido = v, { on: () => tipoElegido === v }));
   f = el('div', 'grilla', null, destino); [['', 'Pedido al azar'], ...MENU.map(m => [m.id, m.nombre])].forEach(([v, t]) => b(f, t, () => recetaElegida = v, { on: () => recetaElegida === v }));
   f = fila(); b(f, 'Traer cliente', () => {
     if (!enJuego()) return;
-    const libre = D.clientes.findIndex(c => !c); if (libre < 0) return msg('No hay lugar: los 4 están ocupados.');
     const tipo = recetaElegida;
     if (tipo && !recetaActiva(tipo)) return msg(`${nombreReceta(tipo)} empieza el día ${MENU.find(m => m.id === tipo).desde}.`);
-    const pedido = [tipo ? armarItem(tipo) : generarItem()];
-    const clase = tipoElegido || elegir(['normal', 'normal', 'apurado', 'importante']);
-    const total = CFG.paciencia * (tiene('sillas') ? 1.25 : 1) * (clase === 'apurado' ? CFG.apurado.paciencia : 1);
-    D.clientes[libre] = { id: ++idCliente, cara: elegir(PERSONAS), tipo: clase, pedido, pac: 1, total, saliendo: null, nuevo: true, tomo: false };
-    Son.llega(); sucio = true; msg('Llegó un cliente.');
+    const c = armarCliente();
+    const clase = tipoElegido || elegir(['normal', 'normal', 'apurado', 'importante', 'tranquilo']);
+    c.familia = false;
+    if (clase === 'familia') { c.tipo = 'normal'; c.familia = true; c.cara2 = elegir(PERSONAS.filter(p => p !== c.cara)); c.pedido = [0, 1, 2].map(() => tipo ? armarItem(tipo) : generarItem()); }
+    else if (clase === 'combo') { c.tipo = 'normal'; c.pedido = [generarHamburguesa(), { tipo: 'papas' }]; }
+    else { c.tipo = clase; c.pedido = [tipo ? armarItem(tipo) : generarItem()]; }
+    const mult = { apurado: CFG.apurado.paciencia, tranquilo: CFG.tranquilo.paciencia }[c.tipo] || 1;
+    c.total = (CFG.paciencia + CFG.pacienciaPorItem * (c.pedido.length - 1)) * valorMejora('sillas', 1) * mult;
+    if (!sentar(c)) { if (D.fila.length < CFG.fila.lugares) { c.espera = 0; D.fila.push(c); sucio = true; return msg('Mostrador lleno: espera en la puerta.'); } return msg('No hay lugar.'); }
+    msg('Llegó un cliente.');
   }, { pri: true, off: sinDia });
+  f = fila(); b(f, 'Llenar la fila de la puerta', () => {
+    if (!enJuego()) return;
+    while (D.fila.length < CFG.fila.lugares) { const c = armarCliente(); c.espera = 0; D.fila.push(c); }
+    sucio = true; msg('Fila llena (si el mostrador tiene lugar, se sientan solos).');
+  }, { off: sinDia });
   sub('Racha');
   numero('Racha', () => D ? D.racha : '—', s => { if (enJuego()) D.racha = Math.max(0, D.racha + s); }, { off: sinDia });
   sub('A todos');
@@ -273,8 +283,9 @@
     D.plancha.forEach(s => s && (s.t = Math.max(s.t, CFG.plancha.coccion)));
     D.freidora.forEach(s => s && (s.t = Math.max(s.t, CFG.freidora.coccion)));
     D.horno.forEach(s => s && (s.t = Math.max(s.t, CFG.horno.coccion)));
-    D.gaseosa.forEach(s => s && (s.t = Math.max(s.t, tiene('canilla') ? 2 : CFG.gaseosa.coccion)));
+    D.gaseosa.forEach(s => s && (s.t = Math.max(s.t, llenadoGaseosa())));
     D.tabla.forEach(s => s && (s.cortes = cortesTabla()));
+    D.licuadora.forEach(s => s && (s.vueltas = CFG.licuadora));
     sucio = true; msg('Todo listo.');
   }, { off: sinDia });
   b(f, 'Quemar todo', () => {
@@ -291,12 +302,31 @@
     if (!enJuego()) return;
     const x = primero(); if (!x) return msg('No hay pedidos.');
     const it = x.item;
-    if (it.tipo === 'hamburguesa' || it.tipo === 'pizza') {
-      const n = D.platos.findIndex(v => !v); if (n < 0) return msg('No hay plato libre.');
-      D.platos[n] = it.tipo === 'pizza' ? { tipo: 'pizza', capas: [...it.capas], t: CFG.horno.coccion } : { tipo: 'hamburguesa', capas: [...it.capas] };
+    if (it.tipo === 'hamburguesa' || it.tipo === 'pizza' || it.tipo === 'pancho') {
+      const n = D.platos.findIndex((v, i) => !v && !D.sucios[i]); if (n < 0) return msg('No hay plato libre.');
+      D.platos[n] = it.tipo === 'pizza' ? { tipo: 'pizza', capas: [...it.capas], t: CFG.horno.coccion, casa: n } : { tipo: it.tipo, capas: [...it.capas], punto: it.punto, casa: n };
       sucio = true; msg('Listo en el plato.');
-    } else msg(`${it.tipo === 'helado' ? 'El helado' : 'Las papas'} no van en plato. Usá Servir al primero.`);
+    } else msg('Eso no va en plato. Usá Servir al primero.');
   }, { off: sinDia });
+  sub('Fuego y platos sucios');
+  f = fila();
+  b(f, 'Prender fuego', () => {
+    if (!enJuego()) return;
+    const n = D.plancha.findIndex(s => !s); if (n < 0) return msg('La Plancha está llena.');
+    D.plancha[n] = { t: CFG.plancha.quema + 6, tipo: 'carne', fuego: true }; sucio = true; msg('Fuego en la Plancha. Si el Matafuego no está, aparece desde el Día 29.');
+  }, { off: sinDia });
+  b(f, 'Ensuciar los platos', () => { if (!enJuego()) return; D.platos.forEach((d, i) => { if (!d) D.sucios[i] = 'sucio'; }); sucio = true; msg('Platos libres, sucios.'); }, { off: sinDia });
+  b(f, 'Lavar todo', () => { if (!enJuego()) return; D.sucios = D.sucios.map(() => false); D.pileta = [null]; sucio = true; msg('Platos limpios.'); }, { off: sinDia });
+  sub('Eventos de hoy');
+  f = el('div', 'grilla', null, destino);
+  b(f, 'Hora pico ya', () => { if (!enJuego()) return; D.evento = 'horaPico'; D.picoDesde = D.t; D.picoVisto = D.picoFin = false; msg('Hora pico: 30 s.'); }, { off: sinDia });
+  b(f, 'Corte de luz en 5 s', () => { if (!enJuego()) return; D.evento = 'luz'; D.luzDesde = D.t + CFG.eventos.luzAviso; D.luzCortada = D.luzVolvio = false; msg('Se corta en 5 s.'); }, { off: sinDia });
+  b(f, 'Lluvia', () => { if (!enJuego()) return; D.evento = D.evento === 'lluvia' ? null : 'lluvia'; aplicarLugar(); msg(D.evento ? 'Llueve: llegan de a 3.' : 'Sin lluvia.'); }, { off: sinDia, on: () => D && D.evento === 'lluvia' });
+  b(f, 'Fiesta', () => { if (!enJuego()) return; D.fiesta = !D.fiesta; aplicarLugar(); msg(D.fiesta ? 'Fiesta (solo música, banderines y llegada).' : 'Sin fiesta.'); }, { off: sinDia, on: () => D && D.fiesta });
+  b(f, 'Crítico ya', () => { if (!enJuego()) return; D.critico = true; D.criticoVino = false; D.t = Math.max(D.t, 21); D.prox = 0; msg('El próximo cliente es el crítico.'); }, { off: sinDia });
+  b(f, 'Regalo de regreso', () => { if (!enJuego()) return; D.regalo = true; msg('La próxima Propina vale doble.'); }, { off: sinDia });
+  b(f, 'Mano que señala', () => { if (!enJuego()) return; D.quieto = CFG.mano + 1; msg('Aparece si hay un pedido esperando. Se va al primer clic.'); }, { off: sinDia });
+  b(f, 'Cuenta 3-2-1', () => { if (modo !== 'jugando') return msg('Primero empezá un día.'); volverDePausa(); });
   f = fila();
   b(f, 'Vaciar platos y estaciones', () => { if (!enJuego()) return; cancelar(); D.platos = D.platos.map(() => null); ['plancha', 'horno', 'freidora', 'gaseosa', 'tabla', 'calentador'].forEach(k => D[k] = D[k].map(() => null)); sucio = true; msg('Todo vacío.'); }, { off: sinDia });
   sub('Tutorial');
@@ -327,14 +357,23 @@
   f = fila(); b(f, 'Meta normal', () => { metaFija = null; CFG.meta = meta0; msg('Meta normal.'); }, { on: () => metaFija == null });
   sub('Tienda');
   f = el('div', 'grilla', null, destino);
+  // Cada clic sube un nivel; después del último vuelve a 0
   TIENDA.forEach(t => {
-    const x = b(f, '', () => { if (tiene(t.id)) delete S.mejoras[t.id]; else S.mejoras[t.id] = true; tiendaCambio(); }, { on: () => tiene(t.id) });
-    x._txt = () => `${t.nombre}: ${SN(tiene(t.id))}`; x.title = `$${t.precio}`;
+    const x = b(f, '', () => { const n = (nivel(t.id) + 1) % (t.niveles.length + 1); if (n) S.mejoras[t.id] = n; else delete S.mejoras[t.id]; tiendaCambio(); }, { on: () => tiene(t.id) });
+    x._txt = () => `${t.nombre}: ${nivel(t.id)} de ${t.niveles.length}`; x.title = t.niveles.map(v => '$' + v.precio).join(' · ');
   });
   f = fila();
-  b(f, 'Todas', () => { TIENDA.forEach(t => S.mejoras[t.id] = true); tiendaCambio(); msg('Todas las mejoras.'); });
+  b(f, 'Todas', () => { TIENDA.forEach(t => S.mejoras[t.id] = t.niveles.length); tiendaCambio(); msg('Todas las mejoras al máximo.'); });
   b(f, 'Ninguna', () => { S.mejoras = {}; tiendaCambio(); msg('Sin mejoras.'); });
   b(f, 'Abrir Tienda', () => { cancelar(); pantallaTienda(); });
+  sub('Decoración');
+  f = fila();
+  b(f, 'Comprar toda', () => { S.decoCompradas = {}; DECO.forEach(x => S.decoCompradas[x.id] = 1); S.deco = { techo: 'guirnalda', rincon: 'plantas', pared: 'cartel', color: 'menta' }; guardar(); aplicarLugar(); msg('Toda la decoración, puesta.'); });
+  b(f, 'Sacar toda', () => { S.decoCompradas = {}; S.deco = {}; guardar(); aplicarLugar(); msg('Sin decoración.'); });
+  sub('Ayuda dinámica y récords');
+  f = fila();
+  b(f, 'Sumar una derrota hoy', () => { S.derrotas = S.derrotas || {}; S.derrotas[S.dia] = (S.derrotas[S.dia] || 0) + 1; guardar(); msg(`Derrotas en el Día ${S.dia}: ${S.derrotas[S.dia]}. Con 2, más paciencia; con 3, se ofrece Sin apuro.`); });
+  b(f, 'Borrar récords', () => { S.record = { dia: S.dia, plata: 0 }; guardar(); msg('Récords borrados.'); });
   sub('Partida');
   f = fila();
   b(f, 'Ir al título', () => { cancelar(); D = null; pantallaTitulo(); });
@@ -359,6 +398,40 @@
     numero(nombre, () => fmt(leer(r)), s => { const v = leer(r); escribir(r, Math.max(0, Math.round((v + s * paso(leer(r, CFG0))) * 1000) / 1000)); msg(`${r.join('.')} = ${fmt(leer(r))}`); });
   });
   f = fila(); b(f, 'Valores del juego', () => { rutas.forEach(r => escribir(r, leer(r, CFG0))); CFG.meta = meta0; metaFija = null; msg('Valores del juego.'); }, { pri: true });
+  // Jugador simulado: estima la plata de cada Día para un jugador bueno, medio o flojo y la compara con la Meta.
+  // Modelo simple (aproximado): llegan clientes como en el juego, el jugador atiende de a uno y tarda X s por plato.
+  sub('Jugador simulado');
+  nota('Estima si la Meta de cada Día se puede alcanzar. El detalle sale en la consola.');
+  const PRECIO_MEDIO = { hamburguesa: 8, helado: 4, papas: 4, pizza: 11, pancho: 5, licuado: 6 };
+  const simular = (d, seg) => {
+    const menu = MENU.filter(m => m.desde <= d).map(m => m.id), pm = menu.reduce((s, k) => s + PRECIO_MEDIO[k], 0) / menu.length;
+    const dur = CFG.duracionDia, carga = cargaDia(d), ayu = valorMejora('sillas', 1);
+    let t = 1.5, libre = 0, plata = 0, perdidos = 0; const mostrador = [];
+    for (let reloj = 0; reloj < dur + 60; reloj += 0.25) {
+      if (reloj < dur && reloj >= t) { if (mostrador.length < CFG.maxClientes(d)) { const n = d >= 3 && Math.random() < 0.15 + 0.05 * Math.min(d, 12) ? 2 : 1; mostrador.push({ llega: reloj, n, pac: (CFG.paciencia + CFG.pacienciaPorItem * (n - 1)) * ayu }); } t = reloj + CFG.llegada(d, reloj) / carga; }
+      for (let i = mostrador.length - 1; i >= 0; i--) if (reloj - mostrador[i].llega > mostrador[i].pac) { mostrador.splice(i, 1); perdidos++; }
+      if (reloj >= libre && mostrador.length) {
+        const c = mostrador.shift(), espera = (reloj - c.llega) / c.pac;
+        libre = reloj + seg * c.n;
+        if (libre - c.llega <= c.pac) plata += Math.round(pm * c.n * (1 + CFG.propinaMax * Math.max(0, 1 - espera)));
+        else perdidos++;
+      }
+      if (reloj >= dur && !mostrador.length) break;
+    }
+    return { plata, perdidos };
+  };
+  const correrSim = (nombre, seg) => {
+    const filas = []; let fallan = 0;
+    for (let d = 1; d <= 42; d++) {
+      const r = [0, 1, 2, 3, 4].map(() => simular(d, seg)), plata = Math.round(r.reduce((s, x) => s + x.plata, 0) / r.length);
+      const metaD = CFG.meta(d); if (plata < metaD) fallan++;
+      filas.push({ Día: d, Meta: metaD, Plata: plata, Llega: plata >= metaD ? 'sí' : 'NO', Perdidos: Math.round(r.reduce((s, x) => s + x.perdidos, 0) / r.length) });
+    }
+    console.table(filas);
+    msg(`${nombre}: no llega a la Meta en ${fallan} de 42 Días.`);
+  };
+  f = fila();
+  b(f, 'Bueno (5 s)', () => correrSim('Bueno', 5)); b(f, 'Medio (8 s)', () => correrSim('Medio', 8)); b(f, 'Flojo (12 s)', () => correrSim('Flojo', 12));
   sub('Herramientas');
   const cargarAuditoria = hecho => {
     if (window.auditar) return hecho();
@@ -390,7 +463,8 @@
   (function contar(ahora) { cuadros++; if (ahora - t0 >= 1000) { fps = cuadros; cuadros = 0; t0 = ahora; } requestAnimationFrame(contar); })(t0);
   setInterval(() => {
     if (capa.hidden) return;
-    const d = D ? `Reloj ${Math.max(0, CFG.duracionDia - D.t).toFixed(1)} s de ${CFG.duracionDia} · $${D.ventas + D.propinas} de Meta $${meta()}\n` +
+    const d = D ? `Reloj ${Math.max(0, duracion() - D.t).toFixed(1)} s de ${duracion()} · $${D.ventas + D.propinas} de Meta $${meta()} · ${lugarDe(S.dia).nombre}${D.fiesta ? ' · fiesta' : ''}${D.evento ? ' · ' + D.evento : ''}${D.ayuda ? ' · ayuda' : ''}\n` +
+      `Fila ${D.fila.length} · sucios ${D.sucios.filter(Boolean).length} · luz ${hayLuz() ? 'sí' : 'no'} · quieto ${D.quieto ? D.quieto.toFixed(0) : 0} s\n` +
       `Clientes ${D.clientes.filter(Boolean).length} de ${CFG.maxClientes(S.dia)} · racha ${D.racha} · ★${estrellasDe(D.ventas + D.propinas)} · guía ${D.nueva && !D.guiaHecha ? D.nueva : '—'}` : 'Sin día en juego';
     info.textContent = `Pantalla ${modo} · ${fps} fps · Día ${S.dia} · ahorros $${S.plata}${DBG.prueba ? ' · MODO PRUEBA' : ''}\n${d}`;
     if (tMsg && performance.now() - tMsg > 4000) { msgEl.textContent = ''; tMsg = 0; }

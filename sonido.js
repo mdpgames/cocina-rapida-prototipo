@@ -25,7 +25,9 @@ const Son = (() => {
     volumen();
     setInterval(programarMusica, 100);
   }
-  function volumen() { if (!ctx) return; efectos.gain.value = S.vol.efectos; musica.gain.value = S.vol.musica * 0.35 * mus.nivel; }
+  // Opciones: Música y Sonidos se apagan con SÍ / NO (el volumen fino queda guardado en S.vol)
+  const volM = () => (S.op && S.op.sinMusica) ? 0 : S.vol.musica, volE = () => (S.op && S.op.sinSonidos) ? 0 : S.vol.efectos;
+  function volumen() { if (!ctx) return; efectos.gain.value = volE(); musica.gain.value = volM() * 0.35 * mus.nivel; }
 
   // ¿Hay lugar para una voz más? Si no, solo entra si tiene más prioridad que la más baja que suena.
   function pedirVoz(prio, dur) {
@@ -90,6 +92,23 @@ const Son = (() => {
     compra:   { prio: 'A', dur: 0.6,  fijo: true, f: () => { nota(1568, 0.08, 'square', 0.08); nota(2093, 0.3, 'square', 0.07, 0.07); ruido(0.08, 'bandpass', 3000, 0.1, 0.02, 2); } },
     confeti:  { prio: 'C', dur: 0.3,  f: p => ruido(0.25, 'highpass', 4000 * p, 0.12) },
     mozo:     { prio: 'C', dur: 0.15, f: p => nota([600 * p, 800 * p], 0.1, 'sine', 0.12) },
+    // Fases 2 a 6 del plan de nivelación
+    fuego:    { prio: 'A', dur: 0.9,  fijo: true, f: () => { ruido(0.8, 'lowpass', [400, 1800], 0.35, 0, 0.7); for (let i = 0; i < 6; i++) ruido(0.03, 'highpass', 3000, 0.2, 0.1 + i * 0.11); } },
+    matafuego:{ prio: 'A', dur: 0.4,  f: p => ruido(0.35, 'bandpass', [3000 * p, 1500 * p], 0.3, 0, 0.6) },
+    apagado:  { prio: 'A', dur: 0.6,  fijo: true, f: () => { ruido(0.5, 'lowpass', [1200, 200], 0.25); nota([600, 900], 0.3, 'sine', 0.14, 0.25); } },
+    lavar:    { prio: 'B', dur: 0.35, f: p => { ruido(0.3, 'bandpass', [900 * p, 2400 * p], 0.2, 0, 3); nota([700 * p, 1100 * p], 0.06, 'sine', 0.1, 0.2); } },
+    limpio:   { prio: 'B', dur: 0.4,  fijo: true, f: () => { nota(1568, 0.25, 'sine', 0.12); nota(2093, 0.3, 'sine', 0.1, 0.08); } },
+    licuar:   { prio: 'B', dur: 0.4,  f: p => { nota([120 * p, 260 * p], 0.35, 'sawtooth', 0.06); ruido(0.35, 'bandpass', 900 * p, 0.12, 0, 2); } },
+    combo:    { prio: 'A', dur: 0.6,  fijo: true, f: () => [0, 4, 7, 11, 12].forEach((s, i) => nota(659 * semi(s), 0.14, 'square', 0.07, i * 0.06)) },
+    luzAviso: { prio: 'A', dur: 0.5,  fijo: true, f: () => { nota(880, 0.12, 'square', 0.08); nota(880, 0.12, 'square', 0.08, 0.25); } },
+    luzCorte: { prio: 'A', dur: 1.0,  fijo: true, f: () => { nota([440, 40], 0.9, 'sawtooth', 0.12); ruido(0.1, 'lowpass', 300, 0.3); } },
+    luzVuelve:{ prio: 'A', dur: 0.8,  fijo: true, f: () => { nota([60, 440], 0.6, 'sawtooth', 0.08); nota(1318, 0.3, 'sine', 0.1, 0.5); } },
+    trueno:   { prio: 'C', dur: 1.2,  fijo: true, f: () => ruido(1.1, 'lowpass', [500, 80], 0.35, 0, 0.5) },
+    fila:     { prio: 'C', dur: 0.3,  fijo: true, f: () => nota(1318, 0.25, 'sine', 0.08) },
+    sueldo:   { prio: 'A', dur: 1.0,  fijo: true, f: () => { [0, 0.1, 0.2, 0.3, 0.4].forEach((d, i) => nota(1318 * semi(i * 2), 0.1, 'sine', 0.1, d)); nota(2093, 0.4, 'square', 0.06, 0.5); } },
+    cuenta:   { prio: 'A', dur: 0.25, f: p => nota(660 * p, 0.2, 'triangle', 0.2) },
+    critico:  { prio: 'A', dur: 0.8,  fijo: true, f: () => [0, 3, 7, 12].forEach((s, i) => nota(440 * semi(s), 0.3, 'sine', 0.12, i * 0.12)) },
+    record:   { prio: 'A', dur: 1.2,  fijo: true, f: () => { [0, 4, 7, 12, 16].forEach((s, i) => nota(523 * semi(s), 0.25, 'triangle', 0.15, i * 0.08)); } },
   };
   function tocar(nombre, tono = 1) {
     if (!ctx || ctx.state !== 'running') return;
@@ -119,10 +138,11 @@ const Son = (() => {
 
   // ---------- Música por capas (I-vi-IV-V) ----------
   // nivel: volumen según la pantalla; tempo: 1 o 1,06 en los últimos 20 s; capas: melodía y percusión.
-  const mus = { paso: 0, prox: 0, nivel: 1, tempo: 1, melodia: false, percusion: false, quieta: false };
+  // tono: semitonos según el lugar; fiesta: percusión siempre y más rápida; pico: hora pico
+  const mus = { paso: 0, prox: 0, nivel: 1, tempo: 1, melodia: false, percusion: false, quieta: false, tono: 0, fiesta: false };
   function programarMusica() {
     if (!ctx || ctx.state !== 'running' || mus.quieta) return;
-    const acordes = [[261.6, 329.6, 392], [220, 261.6, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7]];
+    const k = semi(mus.tono), acordes = [[261.6, 329.6, 392], [220, 261.6, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7]].map(a => a.map(f => f * k));
     const corchea = 0.25 / mus.tempo;
     while (mus.prox < ctx.currentTime + 0.3) {
       if (mus.prox < ctx.currentTime) mus.prox = ctx.currentTime + 0.05;
@@ -130,7 +150,7 @@ const Son = (() => {
       if (p === 0 || p === 4) nota(ac[0] / 2, 0.4, 'sine', 0.5, cuando, musica);
       nota(ac[[0, 1, 2, 1, 0, 2, 1, 2][p]] * (p % 2 ? 2 : 1), 0.2, 'triangle', 0.18, cuando, musica);
       // Melodía: aparece con 2 o más clientes esperando (vuelta A y B alternadas)
-      if (mus.melodia && p % 2 === 0) {
+      if ((mus.melodia || mus.fiesta) && p % 2 === 0) {
         const vuelta = Math.floor(mus.paso / 32) % 2, m = vuelta ? [2, 1, 0, 1] : [0, 2, 1, 2];
         nota(ac[m[p / 2]] * 2, 0.3, 'sine', 0.13, cuando, musica, 0.02);
       }
@@ -143,14 +163,15 @@ const Son = (() => {
     }
   }
   // Pantallas: jugando a pleno; pausa baja y apagada; menús y cierre más suave.
-  function ambienteMusical(modo, cuantosClientes, ultimos20) {
+  function ambienteMusical(modo, cuantosClientes, ultimos20, extra = {}) {
     if (!ctx) return;
     const nivel = modo === 'jugando' ? 1 : modo === 'pausa' ? 0.35 : 0.6;
-    if (nivel !== mus.nivel) { mus.nivel = nivel; musica.gain.setTargetAtTime(S.vol.musica * 0.35 * nivel, ctx.currentTime, 0.2); }
+    if (nivel !== mus.nivel || volM() !== mus.vol) { mus.nivel = nivel; mus.vol = volM(); musica.gain.setTargetAtTime(volM() * 0.35 * nivel, ctx.currentTime, 0.2); }
+    mus.tono = extra.tono || 0; mus.fiesta = !!extra.fiesta;
     filtroMus.frequency.setTargetAtTime(modo === 'pausa' ? 900 : 18000, ctx.currentTime, 0.2);
     mus.melodia = modo === 'jugando' && cuantosClientes >= 2;
-    mus.percusion = modo === 'jugando' && ultimos20;
-    mus.tempo = mus.percusion ? 1.06 : 1;
+    mus.percusion = modo === 'jugando' && (ultimos20 || extra.fiesta || extra.pico);
+    mus.tempo = extra.pico ? 1.12 : extra.fiesta ? 1.1 : ultimos20 ? 1.06 : 1;
     if (modo !== 'jugando') callarLoops();
   }
   // Para un stinger: la música se corta 2 s y vuelve sola (nunca un stinger encima de la música).
@@ -158,7 +179,7 @@ const Son = (() => {
     if (!ctx) return;
     mus.quieta = true; musica.gain.setTargetAtTime(0, ctx.currentTime, 0.1);
     tocar(nombre);
-    setTimeout(() => { mus.quieta = false; mus.prox = 0; musica.gain.setTargetAtTime(S.vol.musica * 0.35 * mus.nivel, ctx.currentTime, 0.5); }, 2200);
+    setTimeout(() => { mus.quieta = false; mus.prox = 0; musica.gain.setTargetAtTime(volM() * 0.35 * mus.nivel, ctx.currentTime, 0.5); }, 2200);
   }
 
   return { iniciar, volumen, tocar, loop, callarLoops, ambienteMusical, stinger, semi,
