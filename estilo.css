@@ -480,3 +480,7 @@ body.letra-grande .tabla { font-size: 30px; }
 body.menos-mov #mano-ayuda, body.menos-mov .lugar img.fuego, body.menos-mov #clientes::after, body.menos-mov .lugar.corta { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { #mano-ayuda, .lugar img.fuego, #clientes::after, .lugar.corta { animation: none !important; } }
 .estacion.matafuego { background: #4a3324; align-self: center; }
+/* Helado servido: queda adelante de la máquina hasta que lo agarrás */
+.maquina .lugar { position: relative; }
+.maquina .lugar .servido { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); pointer-events: none; }
+.maquina .lugar .servido img { width: 64px; }

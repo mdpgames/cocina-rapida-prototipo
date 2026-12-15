@@ -328,7 +328,7 @@
   b(f, 'Mano que señala', () => { if (!enJuego()) return; D.quieto = CFG.mano + 1; msg('Aparece si hay un pedido esperando. Se va al primer clic.'); }, { off: sinDia });
   b(f, 'Cuenta 3-2-1', () => { if (modo !== 'jugando') return msg('Primero empezá un día.'); volverDePausa(); });
   f = fila();
-  b(f, 'Vaciar platos y estaciones', () => { if (!enJuego()) return; cancelar(); D.platos = D.platos.map(() => null); ['plancha', 'horno', 'freidora', 'gaseosa', 'tabla', 'calentador', 'licuadora', 'pileta'].forEach(k => D[k] = D[k].map(() => null)); D.sucios = D.sucios.map(() => false); sucio = true; msg('Todo vacío.'); }, { off: sinDia });
+  b(f, 'Vaciar platos y estaciones', () => { if (!enJuego()) return; cancelar(); D.platos = D.platos.map(() => null); ['plancha', 'horno', 'freidora', 'gaseosa', 'tabla', 'calentador', 'licuadora', 'pileta', 'maquina'].forEach(k => D[k] = D[k].map(() => null)); D.sucios = D.sucios.map(() => false); sucio = true; msg('Todo vacío.'); }, { off: sinDia });
   sub('Tutorial');
   f = fila(); si(f, 'Guía y consejos', 'guia');
   nota('Repetir la guía de una receta:');

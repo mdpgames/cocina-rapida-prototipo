@@ -201,7 +201,7 @@ function nuevoDia() {
     horno: [null],
     gaseosa: [null], tabla: [null], calentador: [null, null], racha: 0, mejorRacha: 0,
     freidora: Array(valorMejora('freidora2', 1)).fill(null),
-    licuadora: [null], pileta: [null],
+    licuadora: [null], pileta: [null], maquina: [null],
     fila: [],                                    // clientes esperando en la puerta
     heladero: [], mozoEspera: 0, lavaT: 0,
     enVuelo: 0, estrVistas: 0, ticT: 0, avisoFinal: false, // efectos: plata que todavía vuela al contador, estrellas ya festejadas
@@ -395,6 +395,8 @@ function agarrar(t) {
   if (Array.isArray(D[k]) && D[k][n] && D[k][n].fuego) { pista('fuego-click', 'Agarrá el Matafuego y hacé clic en el fuego.', 'matafuego:0', 4); Son.tocar('no'); return null; }
   if (k === 'cajon') return { tipo: cajonDa(i) };
   if (k === 'matafuego') return { tipo: 'matafuego' };
+  // Máquina de helado: el helado queda servido en la máquina hasta que lo agarrás (así también anda arrastrando con el dedo)
+  if (k === 'maquina' && D.maquina[n]) { D.maquina[n] = null; return { tipo: 'helado', origen: t }; }
   if (k === 'gaseosa' && D.gaseosa[n]) {
     const s = D.gaseosa[n]; D.gaseosa[n] = null;
     return { tipo: { cruda: 'vaso', cocida: 'gaseosa', quemada: 'gaseosa_rebalsada' }[estadoGaseosa(s.t)], t: s.t, origen: t };
@@ -511,7 +513,7 @@ function soltar(t) {
       if (h.tipo === 'frutilla' && !D.licuadora[n]) { D.licuadora[n] = { vueltas: 0 }; mano = null; Son.tocar('soltar'); Fx.pulso(t, 'aplasta'); return true; }
       return false;
     case 'maquina':
-      if (h.tipo === 'cucurucho') { h.tipo = 'helado'; Son.tocar('helado'); Fx.estrellitas(sel, 4); Fx.pulso(t, 'aplasta'); return true; }
+      if (h.tipo === 'cucurucho' && !D.maquina[n]) { D.maquina[n] = { tipo: 'helado' }; mano = null; Son.tocar('helado'); Fx.estrellitas(sel, 4); Fx.pulso(t, 'aplasta'); return true; }
       return false;
     case 'cliente': {
       const c = D.clientes[n];
@@ -575,6 +577,7 @@ function cancelar() {
     else if (k === 'calentador' && !D.calentador[n]) D.calentador[n] = { tipo: h.tipo, punto: h.punto, t: h.t };
     else if (k === 'tabla' && !D.tabla[n]) D.tabla[n] = { tipo: h.tipo, cortes: cortesTabla() };
     else if (k === 'licuadora' && !D.licuadora[n]) D.licuadora[n] = { vueltas: CFG.licuadora };
+    else if (k === 'maquina' && !D.maquina[n]) D.maquina[n] = { tipo: 'helado' };
   }
   sucio = true; dibujarMano();
 }
@@ -920,7 +923,7 @@ function dibujarCocina() {
     }).join('')}</div></div>`;
   if (recetaActiva('helado')) h += `<div class="estacion maquina"><h4>${tiene("heladero") ? img("heladero", "ayudante") : ""}Helado</h4><div class="lugares">
     <div class="cajon cajon-est${g('cajon:cucurucho')}" data-t="cajon:cucurucho">${htmlCosa({ tipo: 'cucurucho' }, 'mini')}</div>
-    <div class="lugar${g('maquina:0')}" data-t="maquina:0">${img("maquina_helado")}</div></div></div>`;
+    <div class="lugar${g('maquina:0')}" data-t="maquina:0">${img("maquina_helado")}${D.maquina[0] ? `<span class="servido">${htmlCosa({ tipo: 'helado' }, 'mini')}</span>` : ''}</div></div></div>`;
   if (recetaActiva('gaseosa')) h += `<div class="estacion gaseosa${mejoraClase('canilla')}"><h4>Gaseosa</h4><div class="lugares">
     <div class="cajon cajon-est${g('cajon:vaso')}" data-t="cajon:vaso">${htmlCosa({ tipo: 'vaso' }, 'mini')}</div>
     ${D.gaseosa.map((s, i) => {
@@ -1064,6 +1067,7 @@ const ocupado = (arr, k) => k + ':' + Math.max(0, arr.findIndex(Boolean));
   if (item.tipo === 'helado') {
     if (h?.tipo === 'helado') return alCliente;
     if (h?.tipo === 'cucurucho') return P('maquina:0', 'Llevá el cucurucho a la máquina.');
+    if (!h && D.maquina[0]) return P('maquina:0', 'Listo. Agarrá el helado.');
     return agarrar('cucurucho');
   }
   if (item.tipo === 'papas') {
