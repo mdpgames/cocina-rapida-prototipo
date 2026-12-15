@@ -368,10 +368,14 @@ body { touch-action: none; } /* táctil: tocar y arrastrar sin que la página se
 /* Decoración (solo se ve; no se toca) */
 /* Decoración: adelante de la cocina pero solo en lugares vacíos (la franja entre el HUD y los cajones, y el fondo de la mesada), sin tapar clics */
 #deco { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
-#deco .deco-techo { position: absolute; left: 390px; right: 30px; top: 76px; height: 44px; background: repeat-x center / auto 44px; }
-#deco .deco-planta { position: absolute; width: 88px; height: 88px; top: 602px; }
-#deco .deco-planta.izq { left: 392px; } #deco .deco-planta.der { left: 1480px; }
-#deco .deco-cartel { position: absolute; width: 92px; height: 92px; left: 934px; top: 600px; }
+/* Cada pieza se arrastra (juego.js, "Decoración que se arrastra"); nunca queda sobre algo que se toca */
+#deco .deco-pieza { position: absolute; pointer-events: auto; cursor: grab; touch-action: none; }
+#deco .deco-pieza.moviendo { cursor: grabbing; z-index: 40; filter: drop-shadow(0 6px 4px rgba(0,0,0,.35)); }
+#deco .deco-pieza.no-entra { opacity: .5; }
+#deco .deco-pieza img { width: 100%; height: 100%; display: block; pointer-events: none; }
+#deco .deco-techo-pieza, #deco .deco-techo { width: 1180px; height: 44px; background: repeat-x center / auto 44px; }
+#deco .deco-plantaIzq, #deco .deco-plantaDer { width: 88px; height: 88px; }
+#deco .deco-cartel { width: 92px; height: 92px; }
 
 /* Familia: ocupa 2 lugares del mostrador (el de abajo queda reservado) y muestra 2 caras */
 .cliente.reservado { display: none; }
@@ -484,3 +488,31 @@ body.menos-mov #mano-ayuda, body.menos-mov .lugar img.fuego, body.menos-mov #cli
 .maquina .lugar { position: relative; }
 .maquina .lugar .servido { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); pointer-events: none; }
 .maquina .lugar .servido img { width: 64px; }
+
+/* Minijuegos (PLAN-MINIJUEGOS.md): ventana al centro, cocina oscurecida y quieta detrás */
+#mini { position: absolute; inset: 0; z-index: 19; display: none; align-items: center; justify-content: center; background: rgba(43,29,20,.5); }
+#mini.visible { display: flex; animation: mini-abre .18s ease-out; }
+@keyframes mini-abre { from { opacity: 0; transform: scale(.94); } }
+.mini-caja { position: relative; background: #fff7ea; border-radius: 28px; padding: 22px 30px 26px; color: #4a2e1a; box-shadow: 0 16px 0 rgba(0,0,0,.2); text-align: center; }
+.mini-verbo { font-size: 48px; font-weight: bold; margin-bottom: 10px; }
+.mini-zona { position: relative; width: 560px; height: 360px; touch-action: none; user-select: none; cursor: crosshair; }
+.mini-mano { position: absolute; display: none; width: 80px; height: 80px; pointer-events: none; z-index: 5; animation: senala .6s ease-in-out infinite alternate; filter: drop-shadow(0 4px 0 rgba(0,0,0,.3)); }
+.mini-tiempo { height: 10px; margin-top: 14px; background: #ead9c2; border-radius: 5px; overflow: hidden; }
+.mini-tiempo i { display: block; height: 100%; width: 100%; background: #e0892b; }
+.mini-nota { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+.mini-nota.perfecto, .mini-nota.bien, .mini-nota.mal { display: flex; animation: mini-pop .3s; }
+.mini-nota b { font-size: 84px; color: #fff; -webkit-text-stroke: 3px #4a2e1a; paint-order: stroke; text-shadow: 0 6px 0 rgba(0,0,0,.25); }
+.mini-nota span { font-size: 32px; font-weight: bold; color: #4a2e1a; background: #fff7ea; border-radius: 12px; padding: 2px 14px; margin-top: 6px; }
+.mini-nota.perfecto b { color: #ffd23f; }
+.mini-nota.mal b { color: #d9534f; }
+/* Cortar: Tabla grande con la verdura y líneas punteadas */
+.mc-tabla { position: absolute; inset: 0; }
+.mc-fondo { position: absolute; left: 20px; top: 20px; width: 520px; height: 320px; object-fit: fill; pointer-events: none; }
+.mc-verdura { position: absolute; left: 110px; top: 30px; width: 340px; height: 300px; object-fit: contain; pointer-events: none; transition: opacity .15s, transform .15s; }
+.mc-cortada { opacity: 0; transform: scale(.8); }
+.mc-tabla.lista .mc-entera { opacity: 0; }
+.mc-tabla.lista .mc-cortada { opacity: 1; transform: none; }
+.mc-linea { position: absolute; top: 40px; height: 280px; width: 0; margin-left: -3px; border-left: 6px dashed rgba(255,255,255,.95); filter: drop-shadow(0 0 2px rgba(0,0,0,.6)); pointer-events: none; }
+.mc-linea.cortada { border-left: 6px solid rgba(74,46,26,.7); filter: none; animation: mini-pop .2s; }
+.mc-tabla.lista .mc-linea { opacity: 0; transition: opacity .15s; }
+@keyframes mini-pop { from { transform: scale(1.4); opacity: 0; } }

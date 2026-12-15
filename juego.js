@@ -10,7 +10,7 @@ const elegir = arr => arr[Math.floor(Math.random() * arr.length)];
 const CFG = {
   duracionDia: 120,                              // segundos de cada día
   // Plata que hay que juntar en el Día: +$25 por Día hasta el 8, +$10 hasta el 22 y +$5 después (Días sin fin: la Meta se aplana), por la carga del Día
-  meta: d => Math.round((d <= 8 ? 40 + (d - 1) * 25 : d <= 22 ? 215 + (d - 8) * CFG.meta2[0] : 215 + 14 * CFG.meta2[0] + (d - 22) * CFG.meta2[1]) * (esFiesta(d) ? CFG.metaFiesta : cargaDia(d))),
+  meta: d => Math.round(plataPosible(d) * CFG.estrellas[0]), // la Meta es la primera estrella
   maxClientes: d => Math.min(4, d),              // clientes a la vez: 1, 2, 3, 4
   llegada: (d, t) => {                           // segundos entre clientes; se acelera dentro del día
     const base = Math.max(5, 11 - d);
@@ -21,9 +21,14 @@ const CFG = {
   horno:    { coccion: 7, quema: 16 },
   freidora: { coccion: 5, quema: 14 },
   gaseosa:  { coccion: 3, quema: 6 },            // se llena en 3 s y se rebalsa a los 6 s
-  cortes: 3,                                     // clics en la Tabla para cortar (2 con Cuchillo afilado)
+  cortes: 3,                                     // clics en la Tabla para cortar (2 con Cuchillo afilado). Con minijuegos son las líneas del minijuego, +1
+  // Minijuegos (PLAN-MINIJUEGOS.md): con la ventana abierta la cocina se pausa
+  mini: { tiempo: 5, perfecto: 2.5, fallos: 1, ayuda: 2, verNota: 1, banda: 40,
+          propina: { perfecto: 1.5, bien: 1, mal: 0.75 } }, // Propina por nota; con Mal el plato sale igual
   racha: [[6, 2], [3, 1.5]],                     // [clientes seguidos, multiplicador de la Propina]
-  estrellas: [1, 1.4, 1.8],                      // plata del día para cada estrella, por la Meta
+  estrellas: [0.5, 0.7, 0.85],                   // parte de la plata posible del Día que pide cada estrella (la 1.ª es la Meta)
+  posible: { paciencia: 0.7, corte: 10, vueltas: 30 },
+  mozoArmando: 3,                                // segundos sin tocar un plato a medio armar antes de que el Mozo se lo lleve // plata posible: cada cliente atendido con 70 % de paciencia; los que llegan en los últimos 10 s no cuentan
   apurado: { paciencia: 0.6, propina: 2 },       // cliente apurado: espera menos, deja más Propina
   importante: { pago: 2 },                       // cliente importante: paga el doble
   probTipo: { apurado: 0.2, importante: 0.1 },
@@ -43,8 +48,7 @@ const CFG = {
   ayudante: { heladero: [3, 2, 1.5], mozo: [1.2, 0.96, 0.6], lavaplatos: [4, 3, 2], parrillero: [1, 1.15, 1.3] }, // por nivel
   semana: 7,                                     // cada 7 Días: Día de fiesta, Sueldo y lugar nuevo
   carga: { fiesta: 1.25, despuesFiesta: 0.8, novedad: 0.9 }, // divide la espera entre clientes y multiplica la Meta
-  metaFiesta: 1.1,                               // la Meta del Día de fiesta sube menos que la gente: con ×1,25 no se llegaba ni con todos los ayudantes
-  meta2: [10, 5],                                // cuánto sube la Meta por Día: del 9 al 22, y del 23 en adelante
+
   sueldo: s => 40 + 30 * s,                      // plata al terminar la Semana s
   premioEstrella: [10, 15, 25],                  // plata la primera vez que ganás cada estrella de un Día
   eventos: { horaPico: 30, horaPicoLlegada: 0.4, luzAviso: 5, luzDura: 12, lluviaTanda: 3, prob: 0.35 },
@@ -55,7 +59,7 @@ const CFG = {
 };
 
 // Interruptores del modo debug (debug.js: pestaña DEBUG siempre a mano; ?debug la abre al arrancar). Si no se tocan, no cambian el juego.
-const DBG = { velocidad: 1, reloj: true, llegada: true, paciencia: true, quema: true, guia: true, margen: 0 };
+const DBG = { velocidad: 1, reloj: true, llegada: true, paciencia: true, quema: true, guia: true, minijuegos: true, margen: 0 };
 
 // Recetas y el día en que aparecen
 const MENU = [
@@ -297,6 +301,32 @@ function armarCliente() {
   return c;
 }
 const esCombo = c => !!c.combo;
+// Plata posible del Día: lo que pagarían todos los clientes que llegan si los atendés bien (Propina con 70 % de paciencia, Racha y Combo).
+// La Meta y las estrellas son una parte de esto, así nunca piden más de lo que se puede ganar. Sin eventos ni ayuda: el mismo Día da siempre lo mismo.
+const cachePosible = {};
+function plataPosible(d) {
+  if (cachePosible[d]) return cachePosible[d];
+  const S0 = S, D0 = D, r0 = Math.random, id0 = idCliente, P = CFG.posible;
+  let semilla = d * 7919 + 13;
+  Math.random = () => (semilla = semilla * 16807 % 2147483647) / 2147483647;
+  let tot = 0;
+  try {
+    S = { ...S0, dia: d, derrotas: {} };
+    const nueva = (MENU.find(m => m.desde === d) || NOVEDADES.find(n => n.desde === d && n.id === 'gaseosa') || {}).id || null;
+    for (let k = 0; k < P.vueltas; k++) {
+      D = { t: 1.5, nueva, critico: false, ayuda: false };
+      let racha = 0;
+      while (D.t < CFG.duracionDia - P.corte) {
+        const c = armarCliente(); racha++;
+        const pago = c.pedido.reduce((s, p) => s + precio(p), 0) * (c.tipo === 'importante' ? CFG.importante.pago : 1);
+        const mult = (CFG.racha.find(([n]) => racha >= n) || [0, 1])[1], extra = { apurado: CFG.apurado.propina, tranquilo: CFG.tranquilo.propina }[c.tipo] || 1;
+        tot += pago + Math.round(pago * CFG.propinaMax * P.paciencia * mult * extra) + (c.combo ? CFG.combo : 0);
+        D.t += CFG.llegada(d, D.t) / cargaDia(d);
+      }
+    }
+  } finally { S = S0; D = D0; Math.random = r0; idCliente = id0; }
+  return (cachePosible[d] = Math.round(tot / P.vueltas));
+}
 function sentar(c) {
   const libres = libresMostrador();
   const i = c.familia ? libres.find(j => j < 3 && libres.includes(j + 1)) : libres[0];
@@ -330,8 +360,10 @@ function llegaCliente() {
 // Se sienta el primero de la fila que entra (la familia necesita 2 lugares juntos: si no entra, pasa el de atrás)
 function sentarFila() { for (let k = 0; k < D.fila.length; k++) if (sentar(D.fila[k])) { D.fila.splice(k, 1); k--; } }
 
-function entregar(ci, ii, desde) {
+function entregar(ci, ii, desde, cosa) {
   const c = D.clientes[ci];
+  const notas = cosa && (cosa.dish ? cosa.dish.notas : cosa.notas);
+  if (notas && notas.length) c.notas = (c.notas || []).concat(notas);
   c.pedido[ii].hecho = true; sucio = true;
   const sel = `[data-t="cliente:${ci}"]`;
   // Llega al cliente: salta, anillo y estrellitas (la acción central lleva más respuesta)
@@ -343,7 +375,9 @@ function entregar(ci, ii, desde) {
     const mult = multRacha();
     const extra = { apurado: CFG.apurado.propina, tranquilo: CFG.tranquilo.propina }[c.tipo] || 1;
     const critico = (S.criticoHasta || 0) >= S.dia ? CFG.critico.propina : 1;
-    let propina = Math.round(pago * CFG.propinaMax * c.pac * mult * extra * critico);
+    // Nota de los minijuegos: el promedio de las notas del pedido (Perfecto ×1,5, Bien ×1, Mal ×0,75)
+    const nm = c.notas && c.notas.length ? c.notas.reduce((s, n) => s + (CFG.mini.propina[n] || 1), 0) / c.notas.length : 1;
+    let propina = Math.round(pago * CFG.propinaMax * c.pac * mult * extra * critico * nm);
     if (D.regalo && propina > 0) { propina *= 2; D.regalo = false; regaloPendiente = false; flotanteEn(sel, 'Regalo ×2', '#c2185b'); }
     const combo = esCombo(c) && c.tomo ? CFG.combo : 0;
     if (combo) { D.combos++; Son.tocar('combo'); setTimeout(() => flotanteEn(sel, 'Combo +$' + combo, '#b85c00'), 250); Fx.confeti(sel + ' .persona', 20); }
@@ -410,7 +444,7 @@ function agarrar(t) {
       if (s.cortes >= cortesTabla()) { Son.tocar('listo'); Fx.anillo(`[data-t="${t}"]`, '#3b8fe0'); setTimeout(() => sucio = true, 170); }
       return null;
     }
-    D.tabla[n] = null; return { tipo: s.tipo, origen: t };
+    D.tabla[n] = null; return { tipo: s.tipo, nota: s.nota, origen: t };
   }
   // Licuadora: la frutilla se licúa con clics, como la Tabla. Sin luz no anda.
   if (k === 'licuadora' && D.licuadora[n]) {
@@ -454,8 +488,10 @@ function volverSucio(dish) {
   const dia = D;
   setTimeout(() => { if (D === dia) ponerSucio(dish.casa || 0); }, 900);
 }
+// Un lugar de plato está libre si no tiene comida, no está sucio y la comida que tenés en la mano no salió de ahí
+const platoLibre = j => !D.platos[j] && !D.sucios[j] && mano?.origen !== 'plato:' + j;
 function ponerSucio(n) {
-  if (D.platos[n] || D.sucios[n]) n = D.platos.findIndex((d, j) => !d && !D.sucios[j]);
+  if (!platoLibre(n)) n = D.platos.findIndex((d, j) => platoLibre(j));
   if (n < 0) { D.sucioPend = (D.sucioPend || 0) + 1; return; }
   D.sucios[n] = 'sucio'; sucio = true; Fx.pulso('plato:' + n, 'aplasta'); Son.tocar('soltar', 0.7);
   pista('sucios', 'Plato sucio. Llevalo a la Pileta y hacé 2 clics.', 'plato:' + n, 5);
@@ -507,7 +543,11 @@ function soltar(t) {
       if (['carne', 'papas', 'salchicha'].includes(h.tipo) && !D.calentador[n]) { D.calentador[n] = { tipo: h.tipo, punto: h.punto, t: h.t }; mano = null; Son.tocar('soltar'); Fx.pulso(t, 'aplasta'); return true; }
       return false;
     case 'tabla':
-      if (ENTEROS[h.tipo] && !D.tabla[n]) { D.tabla[n] = { tipo: ENTEROS[h.tipo], cortes: 0 }; mano = null; Son.tocar('soltar'); Fx.pulso(t, 'aplasta'); return true; }
+      if (ENTEROS[h.tipo] && !D.tabla[n]) {
+        const s = D.tabla[n] = { tipo: ENTEROS[h.tipo], cortes: 0 }; mano = null; Son.tocar('soltar'); Fx.pulso(t, 'aplasta');
+        if (DBG.minijuegos) miniCortar(s, t);
+        return true;
+      }
       return false;
     case 'licuadora':
       if (h.tipo === 'frutilla' && !D.licuadora[n]) { D.licuadora[n] = { vueltas: 0 }; mano = null; Son.tocar('soltar'); Fx.pulso(t, 'aplasta'); return true; }
@@ -530,7 +570,7 @@ function soltar(t) {
       mano = null;
       if (D.nueva && c.pedido[ii].tipo === D.nueva) { D.guiaHecha = true; if (S.dia === 1) D.pista = { texto: '¡Bien! También podés arrastrar en vez de hacer clic.', ancla: 'plato:1', hasta: D.t + 4 }; }
       if (h.tipo === 'plato') volverSucio(h.dish);
-      entregar(n, ii);
+      entregar(n, ii, undefined, h);
       return true;
     }
   }
@@ -549,13 +589,14 @@ function soltarEnPlato(n, h) {
     else return false;
   } else if (p.tipo === 'hamburguesa' && ['carne', 'lechuga', 'tomate', 'queso'].includes(h.tipo) && !p.capas.includes(h.tipo)) {
     p.capas.push(h.tipo); if (h.tipo === 'carne' && h.punto) p.punto = h.punto;
+    if (h.nota) (p.notas = p.notas || []).push(h.nota);
   } else if (p.tipo === 'pizza' && estadoHorno(p.t) === 'cruda' && ['salsa', 'queso', 'pepperoni'].includes(h.tipo) && !p.capas.includes(h.tipo)) {
     p.capas.push(h.tipo);
   } else if (p.tipo === 'pancho' && h.tipo === 'salchicha' && p.capas.length === 1) {
     p.capas.push('salchicha');
   } else return false;
   mano = null; Fx.pulso(t, 'aplasta');
-  const d = D.platos[n];
+  const d = D.platos[n]; d.tocado = D.t;
   const pide = d && D.clientes.some(c => c && !c.saliendo && c.pedido.some(p => !p.hecho && p.tipo === d.tipo && p.capas && mismas(p.capas, d.capas)));
   if (pide && d.capas.length > 1) { Son.tocar('completo'); Fx.estrellitas(`[data-t="${t}"]`, 5); }
   else Son.tocar(d && d.capas ? 'capa' : 'soltar', d && d.capas ? Son.semi(d.capas.length * 2) : 1);
@@ -569,13 +610,13 @@ function cancelar() {
   if (h.tipo === 'plato_sucio') { if (D.sucios[h.de] === 'fuera') D.sucios[h.de] = 'sucio'; }
   else if (h.origen) {
     const [k, i] = h.origen.split(':'), n = +i;
-    if (k === 'plato' && !D.platos[n]) D.platos[n] = h.dish;
+    if (k === 'plato') { const j = !D.platos[n] && !D.sucios[n] ? n : D.platos.findIndex((d, x) => !d && !D.sucios[x]); if (j >= 0) { D.platos[j] = h.dish; h.dish.casa = j; } else { mano = h; return; } } // si su lugar quedó sucio, va a otro libre; si no hay, sigue en la mano
     else if (k === 'horno' && !D.horno[n]) D.horno[n] = h.dish;
     else if (k === 'plancha' && !D.plancha[n]) D.plancha[n] = { t: h.t, tipo: h.tipo.startsWith('salchicha') ? 'salchicha' : 'carne' };
     else if (k === 'freidora' && !D.freidora[n]) D.freidora[n] = { t: h.t };
     else if (k === 'gaseosa' && !D.gaseosa[n]) D.gaseosa[n] = { t: h.t };
     else if (k === 'calentador' && !D.calentador[n]) D.calentador[n] = { tipo: h.tipo, punto: h.punto, t: h.t };
-    else if (k === 'tabla' && !D.tabla[n]) D.tabla[n] = { tipo: h.tipo, cortes: cortesTabla() };
+    else if (k === 'tabla' && !D.tabla[n]) D.tabla[n] = { tipo: h.tipo, cortes: cortesTabla(), nota: h.nota };
     else if (k === 'licuadora' && !D.licuadora[n]) D.licuadora[n] = { vueltas: CFG.licuadora };
     else if (k === 'maquina' && !D.maquina[n]) D.maquina[n] = { tipo: 'helado' };
   }
@@ -674,7 +715,9 @@ function ayudantes(dt) {
     if (D.mozoEspera > 0) return;
     const espera = porNivel('mozo');
     const fuentes = [];
-    D.platos.forEach((d, i) => d && fuentes.push({ t: `plato:${i}`, cosa: { tipo: 'plato', dish: d }, sacar: () => D.platos[i] = null }));
+    // El Mozo no se lleva un plato que todavía estás armando: si otro pedido lleva más ingredientes encima, espera 3 s sin cambios
+    const armando = d => D.t - (d.tocado || 0) < CFG.mozoArmando && D.clientes.some(c => c && !c.saliendo && c.pedido.some(p => !p.hecho && p.tipo === d.tipo && p.capas && p.capas.length > d.capas.length && d.capas.every(x => p.capas.includes(x))));
+    D.platos.forEach((d, i) => d && !armando(d) && fuentes.push({ t: `plato:${i}`, cosa: { tipo: 'plato', dish: d }, sacar: () => D.platos[i] = null }));
     D.horno.forEach((d, i) => d && !d.fuego && fuentes.push({ t: `horno:${i}`, cosa: { tipo: 'plato', dish: d }, sacar: () => D.horno[i] = null }));
     D.calentador.forEach((x, i) => x && x.tipo === 'papas' && fuentes.push({ t: `calentador:${i}`, cosa: { tipo: 'papas' }, sacar: () => D.calentador[i] = null }));
     D.freidora.forEach((s, i) => s && estadoFreidora(s.t) === 'cocida' && fuentes.push({ t: `freidora:${i}`, cosa: { tipo: 'papas' }, sacar: () => D.freidora[i] = null }));
@@ -690,10 +733,91 @@ function ayudantes(dt) {
       const orden = D.clientes.map((c, i) => ({ c, i })).filter(x => x.c && !x.c.saliendo).sort((a, b) => a.c.pac - b.c.pac);
       for (const { c, i } of orden) {
         const ii = c.pedido.findIndex(p => coincide(p, f.cosa));
-        if (ii >= 0) { if (f.cosa.tipo === 'plato') volverSucio(f.cosa.dish); entregar(i, ii, `[data-t="${f.t}"]`); f.sacar(); D.mozoEspera = espera; sucio = true; return; }
+        if (ii >= 0) { if (f.cosa.tipo === 'plato') volverSucio(f.cosa.dish); entregar(i, ii, `[data-t="${f.t}"]`, f.cosa); f.sacar(); D.mozoEspera = espera; sucio = true; return; }
       }
     }
   }
+}
+
+// ---------- Minijuegos (PLAN-MINIJUEGOS.md) ----------
+// Ventana encima de la cocina. Mientras está abierta, modo = 'mini' y la cocina queda quieta (lo decidió Lutte, 15/12/2026).
+// La primera vez de cada uno es práctica: sin reloj y sin Mal. Si dudás CFG.mini.ayuda segundos, aparece la mano.
+let mini = null;
+const zonaXY = (m, e) => { const r = m.zona.getBoundingClientRect(), k = m.zona.offsetWidth / r.width; return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k }; };
+function abrirMini(m) {
+  const vistos = S.miniVistos || (S.miniVistos = {});
+  Object.assign(m, { practica: !vistos[m.id], t: 0, quieto: 0, fallos: 0, listo: false, apreto: null });
+  mini = m; modo = 'mini';
+  const el = $('#mini');
+  el.innerHTML = `<div class="mini-caja mini-${m.id}"><div class="mini-verbo">${m.verbo}</div>
+    <div class="mini-zona">${m.html}${img('mano_senala', 'mini-mano')}</div>
+    ${m.practica ? '' : '<div class="mini-tiempo"><i></i></div>'}<div class="mini-nota"></div></div>`;
+  el.classList.add('visible');
+  $('#consejo').style.display = 'none'; consejoTexto = ''; $('#mano-ayuda').style.display = 'none';
+  Son.tocar('panel');
+  m.zona = el.querySelector('.mini-zona');
+  m.zona.addEventListener('pointerdown', e => { e.stopPropagation(); if (m.listo || e.button === 2) return; const p = zonaXY(m, e); m.apreto = { ...p, hizo: false }; m.quieto = 0; if (m.apretar(p)) m.apreto.hizo = true; });
+  m.zona.addEventListener('pointermove', e => { if (!m.apreto || m.listo) return; if (m.mover && m.mover(zonaXY(m, e), m.apreto)) m.apreto.hizo = true; });
+  const suelta = e => { const a = m.apreto; m.apreto = null; if (!a || m.listo || a.hizo) return; m.fallos++; Son.tocar('no'); m.errar && m.errar(); };
+  m.zona.addEventListener('pointerup', suelta);
+  m.zona.addEventListener('pointercancel', () => m.apreto = null);
+}
+function pasoMini(dt) {
+  const m = mini; if (m.listo) return;
+  m.t += dt; m.quieto += dt;
+  if (!m.practica) {
+    const b = $('#mini .mini-tiempo i'); if (b) b.style.width = Math.max(0, 100 * (1 - m.t / CFG.mini.tiempo)) + '%';
+    if (m.t >= CFG.mini.tiempo) { m.agotado && m.agotado(); terminarMini('mal'); return; }
+  }
+  const mn = m.zona.querySelector('.mini-mano'), dest = m.siguiente && m.siguiente();
+  const ver = dest && (m.practica || m.quieto >= CFG.mini.ayuda);
+  mn.style.display = ver ? 'block' : 'none';
+  if (ver) { mn.style.left = (dest.x - 40) + 'px'; mn.style.top = (dest.y - 84) + 'px'; }
+}
+// Nota: Perfecto (rápido y sin fallar), Bien o Mal. Con Mal el plato sale igual: solo baja la Propina.
+function notaMini(m) { return m.fallos === 0 && m.t <= CFG.mini.perfecto ? 'perfecto' : m.fallos <= CFG.mini.fallos ? 'bien' : 'mal'; }
+function terminarMini(nota) {
+  const m = mini; if (!m || m.listo) return; m.listo = true;
+  if (m.practica && nota === 'mal') nota = 'bien';
+  S.miniVistos[m.id] = true; guardar();
+  m.fin(nota);
+  m.zona.querySelector('.mini-mano').style.display = 'none';
+  const n = $('#mini .mini-nota'), mult = CFG.mini.propina[nota];
+  n.className = 'mini-nota ' + nota;
+  n.innerHTML = `<b>${{ perfecto: '¡Perfecto!', bien: 'Bien', mal: 'Mal' }[nota]}</b>${mult !== 1 ? `<span>Propina ×${String(mult).replace('.', ',')}</span>` : ''}`;
+  Son.tocar(nota === 'mal' ? 'no' : nota === 'perfecto' ? 'completo' : 'listo');
+  if (nota === 'perfecto') Fx.estrellitas('#mini .mini-nota b', 8);
+  setTimeout(cerrarMini, CFG.mini.verNota * 1000);
+}
+function cerrarMini() {
+  const el = $('#mini'); el.classList.remove('visible'); el.innerHTML = '';
+  mini = null; if (modo === 'mini') modo = 'jugando'; if (D) D.quieto = 0; sucio = true;
+}
+
+// Cortar verdura: tocá cada línea punteada, o pasá el dedo de arriba abajo por la línea. Las líneas cambian de lugar cada vez.
+function miniCortar(s, t) {
+  const n = cortesTabla() + 1, vw = 340, x0 = (560 - vw) / 2, paso = vw / (n + 1);
+  const xs = Array.from({ length: n }, (_, i) => Math.round(x0 + paso * (i + 1) + (Math.random() * 2 - 1) * paso * 0.25));
+  const hechas = xs.map(() => false), color = s.tipo === 'tomate' ? '#e23b2e' : '#5fbf3a';
+  const cerca = p => { let mejor = -1, d = CFG.mini.banda; xs.forEach((x, i) => { if (!hechas[i] && Math.abs(p.x - x) <= d) { d = Math.abs(p.x - x); mejor = i; } }); return p.y > 20 && p.y < 340 ? mejor : -1; };
+  const cortar = i => {
+    hechas[i] = true; m.quieto = 0;
+    m.zona.querySelector('#mc-l' + i).classList.add('cortada');
+    Son.tocar('corte', 1 + hechas.filter(Boolean).length * 0.08); Fx.chispas('#mc-l' + i, 6, color);
+    if (hechas.every(Boolean)) { m.zona.querySelector('.mc-tabla').classList.add('lista'); terminarMini(notaMini(m)); }
+    return true;
+  };
+  const m = {
+    id: 'cortar', verbo: '¡Cortá!',
+    html: `<div class="mc-tabla">${img('tabla', 'mc-fondo')}${img(s.tipo === 'lechuga' ? 'lechuga_entera' : 'tomate_entero', 'mc-verdura mc-entera')}${img(s.tipo, 'mc-verdura mc-cortada')}${xs.map((x, i) => `<div class="mc-linea" id="mc-l${i}" style="left:${x}px"></div>`).join('')}</div>`,
+    siguiente: () => { const i = hechas.indexOf(false); return i < 0 ? null : { x: xs[i], y: 180 }; },
+    apretar: p => { const i = cerca(p); return i >= 0 && cortar(i); },
+    mover: (p, a) => { if (Math.abs(p.y - a.y) < 30) return false; const i = cerca(p); return i >= 0 && cortar(i); },
+    errar: () => { const v = m.zona.querySelector('.mc-entera'); v.classList.remove('nop'); void v.offsetWidth; v.classList.add('nop'); },
+    agotado: () => xs.forEach((x, i) => { if (!hechas[i]) { hechas[i] = true; m.zona.querySelector('#mc-l' + i).classList.add('cortada'); } }),
+    fin: nota => { s.cortes = cortesTabla(); s.nota = nota; m.zona.querySelector('.mc-tabla').classList.add('lista'); sucio = true; },
+  };
+  abrirMini(m);
 }
 
 // ---------- Bucle ----------
@@ -701,11 +825,12 @@ let ultimo = performance.now();
 function bucle(ahora) {
   const dt = Math.min(0.1, (ahora - ultimo) / 1000) * DBG.velocidad; ultimo = ahora;
   if (modo === 'jugando' && !D.cuenta) paso(dt);
+  if (modo === 'mini' && mini) pasoMini(dt);
   const lug = D ? lugarDe(S.dia) : LUGARES[0];
   Son.ambienteMusical(modo, D ? D.clientes.filter(c => c && !c.saliendo).length : 0, !!D && modo === 'jugando' && !D.fin && duracion() - D.t <= 20,
     { tono: lug.tono, fiesta: !!D && D.fiesta && modo === 'jugando', pico: modo === 'jugando' && enHoraPico() });
   if (D && modo === 'jugando') efectosCocina(dt);
-  if (D && (modo === 'jugando' || modo === 'pausa' || modo === 'inicioDia')) {
+  if (D && (modo === 'jugando' || modo === 'pausa' || modo === 'inicioDia' || modo === 'mini')) {
     if (sucio) { dibujarCocina(); sucio = false; }
     Fx.reaplicar();
     actualizarBarras();
@@ -748,7 +873,7 @@ function paso(dt) {
     return true;
   });
   sentarFila();
-  if (D.sucioPend > 0 && D.platos.some((d, j) => !d && !D.sucios[j])) { D.sucioPend--; ponerSucio(0); }
+  if (D.sucioPend > 0 && D.platos.some((d, j) => platoLibre(j))) { D.sucioPend--; ponerSucio(0); }
 
   D.clientes.forEach((c, i) => {
     if (!c || c.saliendo) return;
@@ -1037,7 +1162,7 @@ function festejarEstrellas(n) {
 }
 
 // Estrellas del día: 1 con la Meta, 2 y 3 con más plata (Overcooked, ver INVESTIGACION.md)
-const umbrales = () => CFG.estrellas.map(f => Math.round(CFG.meta(S.dia) * f));
+const umbrales = () => CFG.estrellas.map(f => Math.round(CFG.meta(S.dia) * f / CFG.estrellas[0]));
 const estrellasDe = plata => umbrales().filter(u => plata >= u).length;
 
 // ---------- Guía: marca lo próximo que hay que tocar en la receta nueva ----------
@@ -1506,11 +1631,77 @@ function aplicarLugar() {
   e.style.setProperty('--filtro-lugar', lug.filtro);
   e.style.setProperty('--mostrador', col ? col.color : lug.mostrador);
   const techo = D && D.fiesta ? 'banderines' : deco.techo;
-  $('#deco').innerHTML = (techo ? `<div class="deco-techo" style="background-image:url(${techo === 'guirnalda' ? `arte/guirnalda.png` : `arte/banderines.png`})"></div>` : '')
-    + (deco.rincon ? img('planta', 'deco-planta izq') + img('planta', 'deco-planta der') : '')
-    + (deco.pared ? img('cartel_neon', 'deco-cartel') : '');
+  const piezas = [];
+  if (techo) piezas.push(['techo', `<div class="deco-techo" style="background-image:url(${techo === 'guirnalda' ? `arte/guirnalda.png` : `arte/banderines.png`})"></div>`]);
+  if (deco.rincon) piezas.push(['plantaIzq', img('planta')], ['plantaDer', img('planta')]);
+  if (deco.pared) piezas.push(['cartel', img('cartel_neon')]);
+  $('#deco').innerHTML = piezas.map(([k, h]) => `<div class="deco-pieza deco-${k}" id="deco-${k}" data-pieza="${k}">${h}</div>`).join('');
   document.body.classList.toggle('lluvia', !!(D && D.evento === 'lluvia'));
+  setTimeout(acomodarDeco, 0); // cuando la cocina ya está dibujada
 }
+
+// ---------- Decoración que se arrastra ----------
+// Cada pieza se puede mover en cualquier momento del Día. Nunca queda encima de algo que se toca (estaciones, clientes, HUD):
+// si la soltás ahí, vuelve a donde estaba. Si una estación nueva le cae encima, busca sola el lugar libre más cercano.
+const DECO_PIEZAS = {
+  techo:     { x: 390,  y: 76,  w: 1180, h: 44 },
+  plantaIzq: { x: 392,  y: 602, w: 88,   h: 88 },
+  plantaDer: { x: 1480, y: 602, w: 88,   h: 88 },
+  cartel:    { x: 934,  y: 600, w: 92,   h: 92 },
+};
+const posDeco = k => ((S.decoPos || {})[k]) || DECO_PIEZAS[k];
+function zonasOcupadas() {
+  const b = $('#escenario').getBoundingClientRect(), s = b.width / 1600;
+  return [...document.querySelectorAll('[data-t], #hud > *, #clientes, #pestana-debug, #fila-ingredientes, .estacion')]
+    .map(e => e.getBoundingClientRect()).filter(r => r.width && r.height)
+    .map(r => ({ x: (r.left - b.left) / s, y: (r.top - b.top) / s, w: r.width / s, h: r.height / s }));
+}
+const choca = (p, k, zonas) => {
+  const d = DECO_PIEZAS[k];
+  if (p.x < 0 || p.y < 0 || p.x + d.w > 1600 || p.y + d.h > 900) return true;
+  return zonas.some(z => p.x < z.x + z.w - 2 && z.x < p.x + d.w - 2 && p.y < z.y + z.h - 2 && z.y < p.y + d.h - 2);
+};
+function ponerPieza(el, p) { el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; }
+function acomodarDeco() {
+  const zonas = zonasOcupadas();
+  document.querySelectorAll('#deco .deco-pieza').forEach(el => {
+    const k = el.dataset.pieza; let p = posDeco(k);
+    if (choca(p, k, zonas)) p = choca(DECO_PIEZAS[k], k, zonas) ? lugarLibre(p, k, zonas) || p : DECO_PIEZAS[k];
+    ponerPieza(el, p);
+  });
+  const primera = document.querySelector('#deco .deco-pieza');
+  if (primera && modo === 'jugando') pista('deco-mover', 'Arrastrá la decoración para acomodarla.', primera.id, 4);
+}
+// El lugar libre más cercano, en pasos de 10 px
+function lugarLibre(p, k, zonas) {
+  let mejor = null, dist = Infinity;
+  for (let y = 0; y <= 900; y += 10) for (let x = 0; x <= 1600; x += 10) {
+    const q = { x, y }, dd = (x - p.x) ** 2 + (y - p.y) ** 2;
+    if (dd < dist && !choca(q, k, zonas)) { mejor = q; dist = dd; }
+  }
+  return mejor;
+}
+let arrastraDeco = null;
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest && e.target.closest('.deco-pieza');
+  if (!el || mano) return;
+  e.stopPropagation(); e.preventDefault();
+  const k = el.dataset.pieza, p = posDeco(k);
+  arrastraDeco = { el, k, desde: { ...p }, x0: e.clientX, y0: e.clientY, zonas: zonasOcupadas() };
+  el.classList.add('moviendo'); Son.tocar('agarrar');
+}, true);
+document.addEventListener('pointermove', e => {
+  const a = arrastraDeco; if (!a) return;
+  const s = $('#escenario').getBoundingClientRect().width / 1600;
+  a.p = { x: Math.round(a.desde.x + (e.clientX - a.x0) / s), y: Math.round(a.desde.y + (e.clientY - a.y0) / s) };
+  ponerPieza(a.el, a.p); a.el.classList.toggle('no-entra', choca(a.p, a.k, a.zonas));
+}, true);
+document.addEventListener('pointerup', e => {
+  const a = arrastraDeco; if (!a) return;
+  arrastraDeco = null; e.stopPropagation(); a.el.classList.remove('moviendo', 'no-entra');
+  if (!a.p || choca(a.p, a.k, a.zonas)) { ponerPieza(a.el, a.desde); if (a.p) Son.tocar('no'); return; }
+  S.decoPos = S.decoPos || {}; S.decoPos[a.k] = a.p; guardar(); Son.tocar('soltar');
+}, true);
 
 // ---------- Arranque ----------
 function ajustar() {

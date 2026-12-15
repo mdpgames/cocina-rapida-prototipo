@@ -331,6 +331,10 @@
   b(f, 'Vaciar platos y estaciones', () => { if (!enJuego()) return; cancelar(); D.platos = D.platos.map(() => null); ['plancha', 'horno', 'freidora', 'gaseosa', 'tabla', 'calentador', 'licuadora', 'pileta', 'maquina'].forEach(k => D[k] = D[k].map(() => null)); D.sucios = D.sucios.map(() => false); sucio = true; msg('Todo vacío.'); }, { off: sinDia });
   sub('Tutorial');
   f = fila(); si(f, 'Guía y consejos', 'guia');
+  sub('Minijuegos');
+  f = fila(); si(f, 'Minijuegos', 'minijuegos');
+  b(f, 'Cortar ya', () => { if (!enJuego()) return; if (!recetaActiva('tabla')) return msg('La Tabla empieza el día 6.'); cancelar(); D.tabla[0] = { tipo: 'lechuga', cortes: 0 }; miniCortar(D.tabla[0], 'tabla:0'); msg('Minijuego de cortar abierto.'); }, { off: sinDia });
+  b(f, 'Repetir práctica', () => { S.miniVistos = {}; guardar(); msg('La próxima vez de cada minijuego es práctica.'); });
   nota('Repetir la guía de una receta:');
   f = el('div', 'grilla', null, destino);
   MENU.forEach(m => b(f, m.nombre, () => {
@@ -388,7 +392,7 @@
   const rutas = [];
   (function listar(o, ruta) { for (const k in o) { const v = o[k]; if (typeof v === 'number') rutas.push(ruta.concat(k)); else if (v && typeof v === 'object') listar(v, ruta.concat(k)); } })(CFG, []);
   const leer = (r, o) => r.reduce((x, k) => x[k], o || CFG);
-  const escribir = (r, v) => { r.slice(0, -1).reduce((x, k) => x[k], CFG)[r[r.length - 1]] = v; };
+  const escribir = (r, v) => { r.slice(0, -1).reduce((x, k) => x[k], CFG)[r[r.length - 1]] = v; for (const k in cachePosible) delete cachePosible[k]; }; // la plata posible se recalcula con los números nuevos
   const paso = v => { const a = Math.abs(v); return a >= 50 ? 5 : a >= 10 ? 1 : a >= 1 ? 0.5 : a > 0 ? 0.05 : 1; };
   rutas.sort((a, b) => (a.length > 1) - (b.length > 1)); // primero los sueltos (General), después cada grupo
   let grupo = null;
