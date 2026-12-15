@@ -366,11 +366,12 @@ body { touch-action: none; } /* táctil: tocar y arrastrar sin que la página se
 #clientes { background-color: var(--mostrador, #b5855a); }
 #clientes::before { opacity: .55; }
 /* Decoración (solo se ve; no se toca) */
-#deco { position: absolute; inset: 0; pointer-events: none; }
-#deco .deco-techo { position: absolute; left: 380px; right: 20px; top: 66px; height: 60px; background: repeat-x center / auto 60px; }
-#deco .deco-planta { position: absolute; width: 96px; height: 96px; bottom: 236px; }
-#deco .deco-planta.izq { left: 372px; } #deco .deco-planta.der { right: 6px; }
-#deco .deco-cartel { position: absolute; width: 120px; height: 120px; right: 24px; top: 70px; }
+/* Decoración: adelante de la cocina pero solo en lugares vacíos (la franja entre el HUD y los cajones, y el fondo de la mesada), sin tapar clics */
+#deco { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+#deco .deco-techo { position: absolute; left: 390px; right: 30px; top: 76px; height: 44px; background: repeat-x center / auto 44px; }
+#deco .deco-planta { position: absolute; width: 88px; height: 88px; top: 602px; }
+#deco .deco-planta.izq { left: 392px; } #deco .deco-planta.der { left: 1480px; }
+#deco .deco-cartel { position: absolute; width: 92px; height: 92px; left: 934px; top: 600px; }
 
 /* Familia: ocupa 2 lugares del mostrador (el de abajo queda reservado) y muestra 2 caras */
 .cliente.reservado { display: none; }

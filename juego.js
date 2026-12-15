@@ -10,7 +10,7 @@ const elegir = arr => arr[Math.floor(Math.random() * arr.length)];
 const CFG = {
   duracionDia: 120,                              // segundos de cada día
   // Plata que hay que juntar en el Día: +$25 por Día hasta el 8, +$10 hasta el 22 y +$5 después (Días sin fin: la Meta se aplana), por la carga del Día
-  meta: d => Math.round((d <= 8 ? 40 + (d - 1) * 25 : d <= 22 ? 215 + (d - 8) * CFG.meta2[0] : 215 + 14 * CFG.meta2[0] + (d - 22) * CFG.meta2[1]) * cargaDia(d)),
+  meta: d => Math.round((d <= 8 ? 40 + (d - 1) * 25 : d <= 22 ? 215 + (d - 8) * CFG.meta2[0] : 215 + 14 * CFG.meta2[0] + (d - 22) * CFG.meta2[1]) * (esFiesta(d) ? CFG.metaFiesta : cargaDia(d))),
   maxClientes: d => Math.min(4, d),              // clientes a la vez: 1, 2, 3, 4
   llegada: (d, t) => {                           // segundos entre clientes; se acelera dentro del día
     const base = Math.max(5, 11 - d);
@@ -40,9 +40,10 @@ const CFG = {
   tranquilo: { paciencia: 1.6, propina: 0.5 },
   familia: { items: 3 },
   critico: { propina: 1.5, dias: 3 },            // si le gusta: Propina ×1,5 durante 3 Días
-  ayudante: { heladero: [3, 2.2, 1.5], mozo: [1.2, 0.9, 0.6], lavaplatos: [4, 2.8, 1.8], parrillero: [1, 1.15, 1.3] }, // por nivel
+  ayudante: { heladero: [3, 2, 1.5], mozo: [1.2, 0.96, 0.6], lavaplatos: [4, 3, 2], parrillero: [1, 1.15, 1.3] }, // por nivel
   semana: 7,                                     // cada 7 Días: Día de fiesta, Sueldo y lugar nuevo
-  carga: { fiesta: 1.25, despuesFiesta: 0.8, novedad: 0.9 }, // multiplica la Meta (y divide la espera entre clientes)
+  carga: { fiesta: 1.25, despuesFiesta: 0.8, novedad: 0.9 }, // divide la espera entre clientes y multiplica la Meta
+  metaFiesta: 1.1,                               // la Meta del Día de fiesta sube menos que la gente: con ×1,25 no se llegaba ni con todos los ayudantes
   meta2: [10, 5],                                // cuánto sube la Meta por Día: del 9 al 22, y del 23 en adelante
   sueldo: s => 40 + 30 * s,                      // plata al terminar la Semana s
   premioEstrella: [10, 15, 25],                  // plata la primera vez que ganás cada estrella de un Día
@@ -59,11 +60,11 @@ const DBG = { velocidad: 1, reloj: true, llegada: true, paciencia: true, quema: 
 // Recetas y el día en que aparecen
 const MENU = [
   { id: 'hamburguesa', desde: 1, nombre: 'Hamburguesa' },
-  { id: 'helado',      desde: 2, nombre: 'Helado' },
-  { id: 'papas',       desde: 3, nombre: 'Papas fritas' },
-  { id: 'pizza',       desde: 4, nombre: 'Pizza' },
-  { id: 'pancho',      desde: 15, nombre: 'Pancho' },
-  { id: 'licuado',     desde: 36, nombre: 'Licuado' },
+  { id: 'helado',      desde: 2, nombre: 'Helado', img: 'helado' },
+  { id: 'papas',       desde: 3, nombre: 'Papas fritas', img: 'papas' },
+  { id: 'pizza',       desde: 4, nombre: 'Pizza', img: 'pizza_sqp_cocida' },
+  { id: 'pancho',      desde: 15, nombre: 'Pancho', img: 'pancho' },
+  { id: 'licuado',     desde: 36, nombre: 'Licuado', img: 'licuado' },
 ];
 // Lo nuevo que no es receta: una novedad por día. Hasta el Día 6, una por Día; después, cada 2 Días con un Día de práctica
 // en el medio, y nunca el Día de fiesta (ver INVESTIGACION.md, 14/12/2026). `evento`: pasa ese Día y después a veces.
@@ -93,6 +94,7 @@ const LUGARES = [
   { id: 'ruta',     nombre: 'la Parada de la ruta', filtro: 'sepia(.5) saturate(1.3)',  mostrador: '#a6793f', tono: 7 },
   { id: 'gran',     nombre: 'el Gran local', filtro: 'hue-rotate(250deg) saturate(.9)', mostrador: '#7c5f9a', tono: 9 },
 ];
+const aLugar = l => l.nombre.startsWith('el ') ? 'al ' + l.nombre.slice(3) : 'a ' + l.nombre; // "a el Shopping" → "al Shopping"
 const semanaDe = d => Math.floor((d - 1) / CFG.semana);          // 0, 1, 2...
 const lugarDe = d => LUGARES[semanaDe(d) % LUGARES.length];
 const esFiesta = d => d % CFG.semana === 0;
@@ -139,7 +141,7 @@ const TIENDA = [
   { id: 'heladero',  ico: 'heladero', nombre: 'Heladero', receta: 'helado', ayudante: true, niveles: [
     { precio: 120, texto: 'Arma los helados y los entrega solo, en 3 segundos.' }, { precio: 180, texto: 'Tarda 2 segundos por helado.' }, { precio: 260, texto: 'Tarda 1,5 segundos por helado.' }] },
   { id: 'mozo',      ico: 'mozo', nombre: 'Mozo', receta: 'hamburguesa', ayudante: true, niveles: [
-    { precio: 200, texto: 'Lleva al cliente la comida que ya está lista.' }, { precio: 260, texto: 'Camina 25 % más rápido.' }, { precio: 340, texto: 'Camina el doble de rápido.' }] },
+    { precio: 200, texto: 'Lleva al cliente la comida que ya está lista.' }, { precio: 260, texto: 'Entrega 25 % más rápido.' }, { precio: 340, texto: 'Entrega el doble de rápido.' }] },
   { id: 'lavaplatos',ico: 'lavaplatos', nombre: 'Lavaplatos', receta: 'sucios', ayudante: true, niveles: [
     { precio: 140, texto: 'Lava los platos sucios solo, uno cada 4 segundos.' }, { precio: 200, texto: 'Lava uno cada 3 segundos.' }, { precio: 280, texto: 'Lava uno cada 2 segundos.' }] },
 ];
@@ -161,7 +163,7 @@ const CLAVE = 'cocina-prototipo-v1';
 let S = null;
 S = cargar();
 function cargar() {
-  try { const s = JSON.parse(localStorage.getItem(CLAVE)); if (s && s.dia) return s; } catch (e) {}
+  try { const s = JSON.parse(localStorage.getItem(CLAVE)); if (s && s.dia) { s.vol = s.vol || { musica: 0.5, efectos: 0.8 }; s.mejoras = s.mejoras || {}; return s; } } catch (e) {}
   return nuevaPartida();
 }
 // Opciones del jugador: sobreviven a Partida nueva (como el volumen)
@@ -252,7 +254,7 @@ function generarHamburguesa() {
   return it;
 }
 // El punto de la carne: jugosa los primeros segundos después de cocida, bien cocida después
-const puntoDe = t => t < CFG.plancha.coccion + CFG.punto.jugosa ? 'jugosa' : 'bien';
+const puntoDe = t => t < tiemposPlancha('carne').coccion + CFG.punto.jugosa ? 'jugosa' : 'bien';
 function precio(item) {
   const P = CFG.precios;
   if (item.tipo === 'hamburguesa') return P.hamburguesa + (item.capas.length - 2) * P.extra + (item.punto ? 1 : 0);
@@ -281,19 +283,20 @@ function armarCliente() {
   else if (r < prob('importante') + prob('apurado')) tipo = 'apurado';
   else if (r < prob('importante') + prob('apurado') + prob('tranquilo')) tipo = 'tranquilo';
   // El crítico viene una vez, el Día que le toca, después de los primeros 20 s
-  if (D.critico && !D.criticoVino && D.t > 20) { tipo = 'critico'; D.criticoVino = true; }
+  if (D.critico && !D.criticoVino && D.t > 20) { tipo = 'critico'; D.criticoVino = true; S.criticoSemana = semanaDe(S.dia); }
   const familia = tipo === 'normal' && recetaActiva('familia') && Math.random() < (novHoy('familia') ? 0.4 : 0.12);
   let nItems = familia ? CFG.familia.items : S.dia >= 3 && Math.random() < 0.15 + 0.05 * Math.min(S.dia, 12) ? 2 : 1;
   const pedido = Array.from({ length: nItems }, generarItem);
   // Combo: desde que se presenta, algunos piden hamburguesa y papas juntas
-  if (!familia && recetaActiva('combo') && Math.random() < (novHoy('combo') ? 0.6 : 0.25)) { pedido.length = 0; pedido.push(generarHamburguesa(), { tipo: 'papas' }); nItems = 2; }
+  const combo = !familia && recetaActiva('combo') && Math.random() < (novHoy('combo') ? 0.6 : 0.25);
+  if (combo) { pedido.length = 0; pedido.push(generarHamburguesa(), { tipo: 'papas' }); nItems = 2; }
   const mult = { apurado: CFG.apurado.paciencia, tranquilo: CFG.tranquilo.paciencia }[tipo] || 1;
   const total = (CFG.paciencia + CFG.pacienciaPorItem * (nItems - 1)) * valorMejora('sillas', 1) * mult * (D.ayuda ? CFG.ayudaDinamica.paciencia : 1);
-  const c = { id: ++idCliente, cara: elegir(PERSONAS), tipo, pedido, pac: 1, total, saliendo: null, nuevo: true, tomo: false };
+  const c = { id: ++idCliente, cara: elegir(PERSONAS), tipo, pedido, pac: 1, total, saliendo: null, nuevo: true, tomo: false, combo };
   if (familia) { c.familia = true; c.cara2 = elegir(PERSONAS.filter(p => p !== c.cara)); }
   return c;
 }
-const esCombo = c => recetaActiva('combo') && c.pedido.some(p => p.tipo === 'hamburguesa') && c.pedido.some(p => p.tipo === 'papas');
+const esCombo = c => !!c.combo;
 function sentar(c) {
   const libres = libresMostrador();
   const i = c.familia ? libres.find(j => j < 3 && libres.includes(j + 1)) : libres[0];
@@ -312,7 +315,7 @@ function sentar(c) {
 }
 function llegaCliente() {
   // Primero se sienta el que espera en la puerta
-  if (D.fila.length && sentar(D.fila[0])) D.fila.shift();
+  sentarFila();
   const c = armarCliente();
   if (!D.fila.length && sentar(c)) return true;
   // Mostrador lleno: desde que está la fila, espera en la puerta (su paciencia baja hasta la mitad mientras espera)
@@ -321,9 +324,11 @@ function llegaCliente() {
     pista('fila', 'Fila: esperan en la puerta. Se van a los ' + CFG.fila.espera + ' segundos.', 'fila', 5);
     return true;
   }
-  if (c.tipo === 'critico') D.criticoVino = false;
+  if (c.tipo === 'critico') { D.criticoVino = false; S.criticoSemana = null; }
   return false;
 }
+// Se sienta el primero de la fila que entra (la familia necesita 2 lugares juntos: si no entra, pasa el de atrás)
+function sentarFila() { for (let k = 0; k < D.fila.length; k++) if (sentar(D.fila[k])) { D.fila.splice(k, 1); k--; } }
 
 function entregar(ci, ii, desde) {
   const c = D.clientes[ci];
@@ -343,7 +348,7 @@ function entregar(ci, ii, desde) {
     const combo = esCombo(c) && c.tomo ? CFG.combo : 0;
     if (combo) { D.combos++; Son.tocar('combo'); setTimeout(() => flotanteEn(sel, 'Combo +$' + combo, '#b85c00'), 250); Fx.confeti(sel + ' .persona', 20); }
     if (c.tipo === 'critico') {
-      if (c.pac >= 0.5) { S.criticoHasta = S.dia + CFG.critico.dias; D.criticoOk = true; Son.tocar('critico'); Fx.confeti(sel + ' .persona', 40); setTimeout(() => flotanteEn(sel, '¡Le gustó!', '#6a1b9a'), 400); }
+      if (c.pac > 0.5) { S.criticoHasta = S.dia + CFG.critico.dias; D.criticoOk = true; Son.tocar('critico'); Fx.confeti(sel + ' .persona', 40); setTimeout(() => flotanteEn(sel, '¡Le gustó!', '#6a1b9a'), 400); }
       else D.criticoOk = false;
     }
     D.ventas += pago + combo; D.propinas += propina; D.atendidos++;
@@ -367,9 +372,11 @@ const multRacha = () => (CFG.racha.find(([n]) => D.racha >= n) || [0, 1])[1];
 const vel = () => valorMejora('planchaR', 1) * (tiene('parrillero') ? CFG.ayudante.parrillero[nivel('parrillero') - 1] : 1);
 const velHorno = () => valorMejora('hornoR', 1);
 const llenadoGaseosa = () => valorMejora('canilla', CFG.gaseosa.coccion);
-const tiemposPlancha = (tipo = 'carne') => tipo === 'salchicha' ? CFG.salchicha : CFG.plancha;
+// Las mejoras de velocidad solo acortan la cocción: el tiempo hasta quemarse y la zona jugosa siguen en segundos reales
+const tiemposPlancha = (tipo = 'carne') => { if (tipo === 'salchicha') return CFG.salchicha; const c = CFG.plancha.coccion / vel(); return { coccion: c, quema: c + CFG.plancha.quema - CFG.plancha.coccion }; };
+const tiemposHorno = () => { const c = CFG.horno.coccion / velHorno(); return { coccion: c, quema: c + CFG.horno.quema - CFG.horno.coccion }; };
 function estadoPlancha(t, tipo = 'carne') { const p = tiemposPlancha(tipo); return t < p.coccion ? 'cruda' : ((tipo === 'carne' && tiene('parrillero')) || t < p.quema || !DBG.quema) ? 'cocida' : 'quemada'; }
-function estadoHorno(t) { const p = CFG.horno; return t < p.coccion ? 'cruda' : (t < p.quema || !DBG.quema) ? 'cocida' : 'quemada'; }
+function estadoHorno(t) { const p = tiemposHorno(); return t < p.coccion ? 'cruda' : (t < p.quema || !DBG.quema) ? 'cocida' : 'quemada'; }
 function estadoGaseosa(t) { const p = CFG.gaseosa, ll = llenadoGaseosa(); return t < ll ? 'cruda' : (t < ll + (p.quema - p.coccion) || !DBG.quema) ? 'cocida' : 'quemada'; }
 function estadoFreidora(t) { const p = CFG.freidora; return t < p.coccion ? 'cruda' : (t < p.quema || !DBG.quema) ? 'cocida' : 'quemada'; }
 const NOMBRE_PLANCHA = { carne: { cruda: 'carne_cruda', cocida: 'carne', quemada: 'carne_quemada' }, salchicha: { cruda: 'salchicha_cruda', cocida: 'salchicha', quemada: 'salchicha_quemada' } };
@@ -392,7 +399,7 @@ function agarrar(t) {
     const s = D.gaseosa[n]; D.gaseosa[n] = null;
     return { tipo: { cruda: 'vaso', cocida: 'gaseosa', quemada: 'gaseosa_rebalsada' }[estadoGaseosa(s.t)], t: s.t, origen: t };
   }
-  if (k === 'calentador' && D.calentador[n]) { const x = D.calentador[n]; D.calentador[n] = null; return { tipo: x.tipo, punto: x.punto, origen: t }; }
+  if (k === 'calentador' && D.calentador[n]) { const x = D.calentador[n]; D.calentador[n] = null; return { tipo: x.tipo, punto: x.punto, t: x.t, origen: t }; }
   if (k === 'tabla' && D.tabla[n]) {
     const s = D.tabla[n];
     if (s.cortes < cortesTabla()) { // cada clic es un corte; no se agarra hasta que está cortado
@@ -495,7 +502,7 @@ function soltar(t) {
       return false;
     // Calentador: la carne, la salchicha y las papas ya hechas esperan ahí sin quemarse
     case 'calentador':
-      if (['carne', 'papas', 'salchicha'].includes(h.tipo) && !D.calentador[n]) { D.calentador[n] = { tipo: h.tipo, punto: h.punto }; mano = null; Son.tocar('soltar'); Fx.pulso(t, 'aplasta'); return true; }
+      if (['carne', 'papas', 'salchicha'].includes(h.tipo) && !D.calentador[n]) { D.calentador[n] = { tipo: h.tipo, punto: h.punto, t: h.t }; mano = null; Son.tocar('soltar'); Fx.pulso(t, 'aplasta'); return true; }
       return false;
     case 'tabla':
       if (ENTEROS[h.tipo] && !D.tabla[n]) { D.tabla[n] = { tipo: ENTEROS[h.tipo], cortes: 0 }; mano = null; Son.tocar('soltar'); Fx.pulso(t, 'aplasta'); return true; }
@@ -565,7 +572,7 @@ function cancelar() {
     else if (k === 'plancha' && !D.plancha[n]) D.plancha[n] = { t: h.t, tipo: h.tipo.startsWith('salchicha') ? 'salchicha' : 'carne' };
     else if (k === 'freidora' && !D.freidora[n]) D.freidora[n] = { t: h.t };
     else if (k === 'gaseosa' && !D.gaseosa[n]) D.gaseosa[n] = { t: h.t };
-    else if (k === 'calentador' && !D.calentador[n]) D.calentador[n] = { tipo: h.tipo, punto: h.punto };
+    else if (k === 'calentador' && !D.calentador[n]) D.calentador[n] = { tipo: h.tipo, punto: h.punto, t: h.t };
     else if (k === 'tabla' && !D.tabla[n]) D.tabla[n] = { tipo: h.tipo, cortes: cortesTabla() };
     else if (k === 'licuadora' && !D.licuadora[n]) D.licuadora[n] = { vueltas: CFG.licuadora };
   }
@@ -589,6 +596,7 @@ function nop(t) {
   if (t && t.startsWith('cliente:') && mano?.tipo === 'gaseosa') pista('ya-tomo', 'Ya tomó una. Es una gaseosa por cliente.', t, 3);
   else if (t && t.startsWith('cliente:') && mano) pista('mal-pedido', 'No es lo que pidió. Mirá su globo.', t, 3);
   if (t && !hayLuz() && (t.startsWith('maquina') || t.startsWith('licuadora'))) pista('sin-luz', 'Sin luz no anda. Vuelve en unos segundos.', t, 3);
+  if (t === 'tacho:0' && mano?.tipo === 'plato_sucio') pista('sucio-tacho', 'Los platos no se tiran. Llevalo a la Pileta.', 'pileta:0', 3);
   if (t && t.startsWith('plato:') && mano && D.sucios[+t.split(':')[1]]) pista('sucio-ocupado', 'Ese plato está sucio. Llevalo a la Pileta.', 'pileta:0', 3);
   if (t && t.startsWith('plato:') && mano && ENTEROS[mano.tipo]) pista('cortar', mano.tipo === 'lechuga_entera' ? 'Primero cortala en la Tabla.' : 'Primero cortalo en la Tabla.', 'tabla:0', 3); const el = document.querySelector(`[data-t="${t}"]`); if (el) { el.classList.remove('nop'); void el.offsetWidth; el.classList.add('nop'); } Son.tocar('no'); }
 
@@ -627,7 +635,8 @@ function alSoltar(e) {
 // ---------- Ayudantes (cada uno con 3 niveles: CFG.ayudante) ----------
 const porNivel = id => CFG.ayudante[id][nivel(id) - 1];
 function ayudantes(dt) {
-  if (tiene('parrillero')) D.plancha.forEach((s, i) => { if (!s && mano?.origen !== `plancha:${i}`) { D.plancha[i] = { t: 0, tipo: 'carne' }; sucio = true; } });
+  // Parrillero: llena la Plancha de carne. Desde que está el Pancho deja libre el último lugar, para la salchicha.
+  if (tiene('parrillero')) D.plancha.forEach((s, i) => { if (!s && mano?.origen !== `plancha:${i}` && !(recetaActiva('pancho') && i === D.plancha.length - 1)) { D.plancha[i] = { t: 0, tipo: 'carne' }; sucio = true; } });
   if (tiene('heladero') && recetaActiva('helado') && hayLuz()) {
     D.clientes.forEach((c, ci) => c && !c.saliendo && c.pedido.forEach((p, ii) => {
       if (p.tipo === 'helado' && !p.hecho && !D.heladero.some(j => j.id === c.id && j.ii === ii)) D.heladero.push({ id: c.id, ii, t: porNivel('heladero') });
@@ -639,6 +648,13 @@ function ayudantes(dt) {
       if (j.t <= 0) { entregar(ci, j.ii, '[data-t="maquina:0"]'); return false; }
       return true;
     });
+  }
+  // Parrillero atento: si alguien pide la carne jugosa y no hay ninguna jugosa ni cocinándose, cambia la carne más hecha por una nueva
+  if (tiene('parrillero') && recetaActiva('punto') && D.clientes.some(c => c && !c.saliendo && c.pedido.some(p => !p.hecho && p.punto === 'jugosa'))) {
+    const carnes = D.plancha.map((s, i) => ({ s, i })).filter(x => x.s && !x.s.fuego && (x.s.tipo || 'carne') === 'carne' && mano?.origen !== 'plancha:' + x.i);
+    if (carnes.length && !carnes.some(x => estadoPlancha(x.s.t) === 'cruda' || puntoDe(x.s.t) === 'jugosa')) {
+      const vieja = carnes.sort((a, b) => b.s.t - a.s.t)[0]; D.plancha[vieja.i] = { t: 0, tipo: 'carne' }; sucio = true;
+    }
   }
   // Lavaplatos: lava solo un plato sucio cada tantos segundos (primero el que está en la Pileta)
   if (tiene('lavaplatos') && recetaActiva('sucios')) {
@@ -724,11 +740,11 @@ function paso(dt) {
   // Fila en la puerta: la paciencia baja hasta la mitad; si se cumple el tiempo, se van (no cortan la Racha)
   D.fila = D.fila.filter(c => {
     c.espera += dt;
-    if (DBG.paciencia && !opcion('sinApuro')) c.pac = 1 - 0.5 * Math.min(1, c.espera / CFG.fila.espera);
+    if (DBG.paciencia && !opcion('sinApuro') && c.tipo !== 'critico') c.pac = 1 - 0.5 * Math.min(1, c.espera / CFG.fila.espera);
     if (c.espera >= CFG.fila.espera && !opcion('sinApuro')) { D.perdidos++; Son.tocar('rachaCorta'); sucio = true; if (c.tipo === 'critico') D.criticoOk = false; return false; }
     return true;
   });
-  if (D.fila.length && sentar(D.fila[0])) D.fila.shift();
+  sentarFila();
   if (D.sucioPend > 0 && D.platos.some((d, j) => !d && !D.sucios[j])) { D.sucioPend--; ponerSucio(0); }
 
   D.clientes.forEach((c, i) => {
@@ -752,23 +768,23 @@ function paso(dt) {
     const ahora = estado(s.t, tipo), sel = `[data-t="${k}:${i}"]`;
     if (antes !== ahora) {
       sucio = true;
-      if (ahora === 'quemada') { Son.tocar('quema'); Fx.chispas(sel, 12); Fx.humo(sel); if (k === 'gaseosa') pista('rebalso', 'Se rebalsó. Tiralo al Tacho.', k + ':' + i); else pista('quemado', recetaActiva('fuego') ? 'Se quemó. Tirala al Tacho antes de que se prenda fuego.' : 'Se quemó. Tirala al Tacho.', k + ':' + i); }
+      if (ahora === 'quemada') { Son.tocar('quema'); Fx.chispas(sel, 12); Fx.humo(sel); if (k === 'gaseosa') pista('rebalso', 'Se rebalsó. Tiralo al Tacho.', k + ':' + i); else if (k === 'freidora') pista('quemado', recetaActiva('fuego') ? 'Se quemaron. Tiralas al Tacho antes de que se prendan fuego.' : 'Se quemaron. Tiralas al Tacho.', k + ':' + i); else pista('quemado', recetaActiva('fuego') ? 'Se quemó. Tirala al Tacho antes de que se prenda fuego.' : 'Se quemó. Tirala al Tacho.', k + ':' + i); }
       else { Son.tocar('listo'); Fx.anillo(sel, '#3b8fe0'); Fx.estrellitas(sel, 3); }
     }
     // Jugosa → bien cocida: cambia el color de la barra; un anillo marrón lo avisa
     if (k === 'plancha' && tipo !== 'salchicha' && recetaActiva('punto') && ahora === 'cocida' && !s.bien && puntoDe(s.t) === 'bien') { s.bien = true; Fx.anillo(sel, '#7a4a28'); sucio = true; }
-    if (ahora === 'quemada' && k !== 'gaseosa' && recetaActiva('fuego') && DBG.quema) {
+    if (ahora === 'quemada' && k !== 'gaseosa' && recetaActiva('fuego') && DBG.quema && luz) {
       s.qt = (s.qt || 0) + dt;
       if (s.qt >= CFG.fuego.tras) { s.fuego = true; sucio = true; Son.tocar('fuego'); Fx.chispas(sel, 20, '#ff9800'); pista('fuego', 'Fuego. Agarrá el Matafuego y hacé ' + clicsFuego() + (clicsFuego() > 1 ? ' clics' : ' clic') + ' en el fuego.', 'matafuego:0', 5); }
     }
   });
-  avanzar(D.plancha, 'plancha', estadoPlancha, s => s.tipo === 'salchicha' ? 1 : vel());
-  avanzar(D.horno, 'horno', estadoHorno, velHorno());
+  avanzar(D.plancha, 'plancha', estadoPlancha);
+  avanzar(D.horno, 'horno', estadoHorno);
   avanzar(D.gaseosa, 'gaseosa', estadoGaseosa);
   // Si algo listo está por quemarse y hay lugar en el Calentador, se cuenta una vez
   if (D.calentador.some(x => !x)) {
     const ap = (arr, p) => arr.some(s => s && !s.fuego && (s.tipo || 'carne') !== 'salchicha' && s.t >= p.coccion && p.quema - s.t < 3);
-    if (!tiene('parrillero') && ap(D.plancha, CFG.plancha)) pista('calentador', 'Pasala al Calentador. Ahí no se quema.', 'calentador:' + D.calentador.findIndex(x => !x));
+    if (!tiene('parrillero') && ap(D.plancha, tiemposPlancha())) pista('calentador', 'Pasala al Calentador. Ahí no se quema.', 'calentador:' + D.calentador.findIndex(x => !x));
     else if (ap(D.freidora, CFG.freidora)) pista('calentador', 'Pasalas al Calentador. Ahí no se queman.', 'calentador:' + D.calentador.findIndex(x => !x));
   }
   avanzar(D.freidora, 'freidora', estadoFreidora);
@@ -868,7 +884,7 @@ function dibujarCocina() {
   // Mesada: Tabla, platos, Calentador, Pileta y Tacho
   const lugar = (k, i, contenido, extra = '') => `<div class="lugar${g(k + ':' + i)}${extra}" data-t="${k}:${i}">${contenido}<div class="prog"><i data-prog="${k}:${i}"></i></div></div>`;
   let m = tiene('mozo') ? img('mozo', 'ayudante ayudante-mozo') : '';
-  if (recetaActiva('tabla')) m += `<div class="estacion tablacorte"><h4>Tabla</h4><div class="lugares">${D.tabla.map((s, i) => {
+  if (recetaActiva('tabla')) m += `<div class="estacion tablacorte${mejoraClase('cuchillo')}"><h4>Tabla</h4><div class="lugares">${D.tabla.map((s, i) => {
     if (!s) return lugar('tabla', i, '');
     const listo = s.cortes >= cortesTabla();
     return lugar('tabla', i, htmlCosa({ tipo: listo ? s.tipo : s.tipo + (s.tipo === 'lechuga' ? '_entera' : '_entero') }, 'mini') + (listo ? '' : img('cuchillo', 'cuchillo')), listo ? ' listo' : '');
@@ -885,7 +901,7 @@ function dibujarCocina() {
 
   // Estaciones
   let h = '';
-  h += `<div class="estacion plancha${mejoraClase('planchaR')}"><h4>${tiene("parrillero") ? img("parrillero", "ayudante") : ""}Plancha</h4><div class="lugares">${D.plancha.map((s, i) => {
+  h += `<div class="estacion plancha${nivel('planchaR') >= nivel('plancha3') ? mejoraClase('planchaR') : mejoraClase('plancha3')}"><h4>${tiene("parrillero") ? img("parrillero", "ayudante") : ""}Plancha</h4><div class="lugares">${D.plancha.map((s, i) => {
     if (!s) return lugar('plancha', i, '');
     const e = estadoPlancha(s.t, s.tipo);
     return lugar('plancha', i, htmlCosa(cosaPlancha(s), 'mini') + fuegoHtml(s), claseEstado(e, s));
@@ -959,7 +975,7 @@ function actualizarBarras() {
     else { el.style.width = '100%'; el.style.background = '#222'; lug.classList.remove('peligro'); }
   });
   prog('plancha', D.plancha, s => tiemposPlancha(s.tipo));
-  prog('horno', D.horno, CFG.horno);
+  prog('horno', D.horno, tiemposHorno());
   prog('freidora', D.freidora, CFG.freidora);
   const ll = llenadoGaseosa();
   prog('gaseosa', D.gaseosa, { coccion: ll, quema: ll + CFG.gaseosa.quema - CFG.gaseosa.coccion });
@@ -994,7 +1010,7 @@ function efectosCocina(dt) {
   est(D.plancha, 'plancha', estadoPlancha); est(D.horno, 'horno', estadoHorno); est(D.freidora, 'freidora', estadoFreidora);
   // tic-tac: cuando algo está a 2 s o menos de quemarse (el lugar ya titila en naranja)
   const porQuemar = (arr, p, v = 1) => arr.some(s => s && !s.fuego && s.t >= p(s).coccion && (p(s).quema - s.t) / v <= 2);
-  const peligro = porQuemar(D.plancha.filter(s => s && !(tiene('parrillero') && (s.tipo || 'carne') === 'carne')), s => tiemposPlancha(s.tipo), vel()) || porQuemar(D.horno, () => CFG.horno, velHorno()) || porQuemar(D.freidora, () => CFG.freidora);
+  const peligro = porQuemar(D.plancha.filter(s => s && !(tiene('parrillero') && (s.tipo || 'carne') === 'carne')), s => tiemposPlancha(s.tipo)) || porQuemar(D.horno, () => tiemposHorno()) || porQuemar(D.freidora, () => CFG.freidora);
   if (DBG.quema && peligro && hayLuz()) { D.ticT -= dt; if (D.ticT <= 0) { Son.tocar('tic'); D.ticT = 0.5; } } else D.ticT = 0;
   const luz = hayLuz() ? 1 : 0;
   Son.loop('plancha', luz * D.plancha.filter(s => s && !s.fuego && estadoPlancha(s.t, s.tipo) !== 'quemada').length);
@@ -1061,16 +1077,20 @@ const ocupado = (arr, k) => k + ':' + Math.max(0, arr.findIndex(Boolean));
     return agarrar('papas');
   }
   if (item.tipo === 'hamburguesa') {
-    if (h?.tipo === 'plato' && h.dish.tipo === 'hamburguesa') return mismas(h.dish.capas, item.capas) ? alCliente : P('tacho:0', 'No es lo que pidió. Tirala al Tacho.');
+    if (h?.tipo === 'plato' && h.dish.tipo === 'hamburguesa') return mismas(h.dish.capas, item.capas) && (!item.punto || h.dish.punto === item.punto) ? alCliente : P('tacho:0', 'No es lo que pidió. Tirala al Tacho.');
     const pi = platoCon(d => d.tipo === 'hamburguesa');
     if (h?.tipo === 'pan') return P(platoLibre(), 'Hacé clic en un plato para dejarlo.');
     if (pi < 0) return h ? null : agarrar('pan');
     const d = D.platos[pi], falta = item.capas.filter(x => !d.capas.includes(x));
+    if (d.capas.includes('carne') && item.punto && d.punto !== item.punto) return h ? null : P('plato:' + pi, 'No es el punto que pidió. Tirala al Tacho.');
     if (!falta.length) return P('plato:' + pi, 'Lista. Agarrá el plato.');
     if (h?.tipo === 'carne' && item.punto && h.punto !== item.punto) return P('tacho:0', 'No es el punto que pidió. Tirala al Tacho.');
     if (h && falta.includes(h.tipo)) return P('plato:' + pi, h.tipo === 'carne' ? 'Ponela sobre el pan.' : `Poné ${ART[h.tipo]} en el plato.`);
     if (h?.tipo === 'carne_cruda') return P(libres(D.plancha, 'plancha'), 'Ponela en la Plancha.');
+    if (h && ENTEROS[h.tipo] && falta.includes(ENTEROS[h.tipo])) return D.tabla[0] ? null : P('tabla:0', h.tipo === 'lechuga_entera' ? 'Cortala en la Tabla.' : 'Cortalo en la Tabla.');
     if (h) return null;
+    const tb = D.tabla[0];
+    if (tb && falta.includes(tb.tipo)) return P('tabla:0', tb.cortes < cortesTabla() ? 'Hacé clic en la Tabla para cortar.' : tb.tipo === 'lechuga' ? 'Cortada. Agarrala.' : 'Cortado. Agarralo.');
     if (falta.includes('carne')) {
       const cal = D.calentador.findIndex(x => x && x.tipo === 'carne' && (!item.punto || x.punto === item.punto));
       if (cal >= 0) return P('calentador:' + cal, 'Agarrá la carne del Calentador.');
@@ -1116,7 +1136,9 @@ const ocupado = (arr, k) => k + ':' + Math.max(0, arr.findIndex(Boolean));
       if (e === 'cruda' && mismas(h.dish.capas, item.capas)) return P(libres(D.horno, 'horno'), 'Metela en el Horno.');
       return null;
     }
-    const hi = D.horno.findIndex(d => d && estadoHorno(d.t) !== 'cruda');
+    const hq = D.horno.findIndex(d => d && !d.fuego && estadoHorno(d.t) === 'quemada');
+    if (hq >= 0) return h ? null : P('horno:' + hq, 'Se quemó. Sacala y tirala al Tacho.');
+    const hi = D.horno.findIndex(d => d && estadoHorno(d.t) === 'cocida');
     if (hi >= 0) return P('horno:' + hi, 'Lista. Sacala del Horno.');
     if (D.horno.some(Boolean)) return P([], 'Esperá a que la barra se llene.', ocupado(D.horno, 'horno'));
     if (h?.tipo === 'masa') return P(platoLibre(), 'Dejala en un plato.');
@@ -1274,10 +1296,10 @@ function lineasChef() {
   else if (rec) l.push(`Hoy estrenamos ${{ helado: 'el helado', papas: 'las papas fritas', pizza: 'la pizza', pancho: 'el pancho', licuado: 'el licuado' }[rec.id]}. Te muestro cómo se hace.`);
   else if (nov) l.push(nov.chef);
   else if (D.fiesta) l.push('¡Día de fiesta! Viene mucha gente y la Meta es más alta. Si llegás, cobrás el Sueldo.');
-  else if (d % CFG.semana === 1) l.push(`¡Nos mudamos a ${lug.nombre}! Hoy viene menos gente para que te acomodes.`);
   else if (D.evento) l.push(NOVEDADES.find(n => n.id === D.evento).chef);
   else if (D.critico) l.push(NOVEDADES.find(n => n.id === 'critico').chef);
   else l.push(elegir(['Los clientes ya están en la puerta. ¡A cocinar!', 'Hoy sale todo bien, vas a ver.', 'Prendé la Plancha, que arrancamos.', 'Si te trabás, mirá el globo de cada cliente.']));
+  if (d > 1 && d % CFG.semana === 1) l.push(`¡Nos mudamos ${aLugar(lug)}! Hoy viene menos gente para que te acomodes.`);
   if (D.regalo) l.push('¡Volviste! Tu primera Propina de hoy vale el doble.');
   if ((S.criticoHasta || 0) >= d) l.push(`El crítico habló bien de vos: la Propina vale más hasta el Día ${S.criticoHasta}.`);
   return l;
@@ -1298,7 +1320,8 @@ function prepararDia() {
 function empezarDia() { Son.iniciar(); capa(''); modo = 'jugando'; sucio = true; if (D.fiesta) { Fx.confeti(null, 80); Son.tocar('confeti'); } }
 
 function pausar() {
-  if (modo !== 'jugando' || D.cuenta) return;
+  if (modo !== 'jugando') return;
+  if (D.cuenta) { D.cuenta = 0; $('#cuenta').style.display = 'none'; }
   cancelar(); modo = 'pausa';
   capa(`<div class="panel"><h2>Pausa</h2>
     <button class="btn" id="b-volver">Seguir</button><br>
@@ -1308,10 +1331,12 @@ function pausar() {
   $('#b-reiniciar').onclick = () => prepararDia();
 }
 // Al volver de la Pausa: 3, 2, 1 y recién ahí sigue el reloj
+let cuentaId = 0;
 function volverDePausa() {
   capa(''); modo = 'jugando'; D.cuenta = 3;
-  const el = $('#cuenta');
+  const el = $('#cuenta'), id = ++cuentaId;
   const tic = () => {
+    if (id !== cuentaId) return;
     if (modo !== 'jugando') { el.style.display = 'none'; D.cuenta = 0; return; }
     if (D.cuenta <= 0) { el.style.display = 'none'; D.cuenta = 0; D.quieto = 0; return; }
     el.textContent = D.cuenta; el.style.display = 'flex'; Fx.animar('#cuenta', 'pop'); Son.tocar('cuenta', Son.semi(3 - D.cuenta));
@@ -1381,9 +1406,11 @@ function terminarDia() {
   if (S.dia > S.record.dia) S.record.dia = S.dia;
   guardar();
   // Mañana: lo que viene (da ganas de seguir por lo que viene, no por obligación)
-  const prox = S.dia, nov = novedadDe(prox);
-  const manana = !ok ? '' : nov ? `${img(nov.img || 'estrella_llena', 'manana-img')}Mañana: ${nov.titulo ? nov.titulo.replace('Nuevo: ', '') : nov.nombre}`
-    : esFiesta(prox) ? `${img('banderines', 'manana-img')}Mañana: Día de fiesta` : prox % CFG.semana === 1 ? `Mañana: nos mudamos a ${lugarDe(prox).nombre}` : '';
+  const prox = S.dia, nov = NOVEDADES.find(n => n.desde === prox) || MENU.find(m => m.desde === prox);
+  const muda = prox > 1 && prox % CFG.semana === 1 ? `nos mudamos ${aLugar(lugarDe(prox))}` : '';
+  const queHay = nov ? (nov.titulo ? nov.titulo.replace('Nuevo: ', '') : nov.nombre) : '';
+  const manana = !ok ? '' : nov ? `${img(nov.img, 'manana-img')}${muda ? `Mañana ${muda}. ${nov.titulo || 'Nuevo en el menú: ' + nov.nombre}.` : `Mañana: ${queHay}`}`
+    : esFiesta(prox) ? `${img('banderines', 'manana-img')}Mañana: Día de fiesta` : muda ? `Mañana: ${muda}` : '';
   const derrotas = S.derrotas[dia] || 0;
   const ofrecer = !ok && derrotas >= CFG.ayudaDinamica.ofrecerSinApuro && !opcion('sinApuro');
   const chef = ok ? [recordPlata && dia > 1 ? '¡Récord! Nunca juntaste tanta plata en un Día.' : sueldo ? '¡Terminaste la Semana! Acá tenés tu Sueldo.' : nE === 3 ? '¡Tres estrellas! Así da gusto.' : '¡Bien! Llegaste a la Meta.']
@@ -1475,7 +1502,7 @@ function aplicarLugar() {
   e.style.setProperty('--filtro-lugar', lug.filtro);
   e.style.setProperty('--mostrador', col ? col.color : lug.mostrador);
   const techo = D && D.fiesta ? 'banderines' : deco.techo;
-  $('#deco').innerHTML = (techo ? `<div class="deco-techo" style="background-image:url(${techo === 'guirnalda' ? 'arte/guirnalda.png' : 'arte/banderines.png'})"></div>` : '')
+  $('#deco').innerHTML = (techo ? `<div class="deco-techo" style="background-image:url(${techo === 'guirnalda' ? `arte/guirnalda.png` : `arte/banderines.png`})"></div>` : '')
     + (deco.rincon ? img('planta', 'deco-planta izq') + img('planta', 'deco-planta der') : '')
     + (deco.pared ? img('cartel_neon', 'deco-cartel') : '');
   document.body.classList.toggle('lluvia', !!(D && D.evento === 'lluvia'));

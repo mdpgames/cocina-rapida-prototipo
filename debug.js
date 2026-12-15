@@ -227,11 +227,11 @@
   sub('Reloj');
   f = fila(); [0, 0.5, 1, 2, 4].forEach(v => b(f, v === 0 ? 'Frenar' : fmt(v) + '×', () => { DBG.velocidad = v; msg(v ? `Velocidad ${fmt(v)}×.` : 'Juego frenado. Podés agarrar y soltar igual.'); }, { on: () => DBG.velocidad === v }));
   f = fila(); si(f, 'El reloj corre', 'reloj');
-  b(f, 'Faltan 10 s', () => { if (!enJuego()) return; D.t = Math.max(D.t, CFG.duracionDia - 10); msg('Faltan 10 segundos.'); }, { off: sinDia });
+  b(f, 'Faltan 10 s', () => { if (!enJuego()) return; D.t = Math.max(D.t, duracion() - 10); msg('Faltan 10 segundos.'); }, { off: sinDia });
   const cerrarDia = conMeta => {
     if (!enJuego()) return;
     if (conMeta) D.ventas = Math.max(D.ventas, meta() - D.propinas); else { D.ventas = 0; D.propinas = 0; }
-    cancelar(); D.clientes = D.clientes.map(() => null); D.t = CFG.duracionDia; D.fin = true; terminarDia();
+    cancelar(); D.clientes = D.clientes.map(() => null); D.t = duracion(); D.fin = true; terminarDia();
   };
   f = fila(); b(f, 'Cerrar con Meta', () => cerrarDia(true), { off: sinDia }); b(f, 'Cerrar sin Meta', () => cerrarDia(false), { off: sinDia });
   sub('Plata del día');
@@ -252,9 +252,9 @@
     if (tipo && !recetaActiva(tipo)) return msg(`${nombreReceta(tipo)} empieza el día ${MENU.find(m => m.id === tipo).desde}.`);
     const c = armarCliente();
     const clase = tipoElegido || elegir(['normal', 'normal', 'apurado', 'importante', 'tranquilo']);
-    c.familia = false;
+    c.familia = false; c.combo = false;
     if (clase === 'familia') { c.tipo = 'normal'; c.familia = true; c.cara2 = elegir(PERSONAS.filter(p => p !== c.cara)); c.pedido = [0, 1, 2].map(() => tipo ? armarItem(tipo) : generarItem()); }
-    else if (clase === 'combo') { c.tipo = 'normal'; c.pedido = [generarHamburguesa(), { tipo: 'papas' }]; }
+    else if (clase === 'combo') { c.tipo = 'normal'; c.pedido = [generarHamburguesa(), { tipo: 'papas' }]; c.combo = true; }
     else { c.tipo = clase; c.pedido = [tipo ? armarItem(tipo) : generarItem()]; }
     const mult = { apurado: CFG.apurado.paciencia, tranquilo: CFG.tranquilo.paciencia }[c.tipo] || 1;
     c.total = (CFG.paciencia + CFG.pacienciaPorItem * (c.pedido.length - 1)) * valorMejora('sillas', 1) * mult;
@@ -328,7 +328,7 @@
   b(f, 'Mano que señala', () => { if (!enJuego()) return; D.quieto = CFG.mano + 1; msg('Aparece si hay un pedido esperando. Se va al primer clic.'); }, { off: sinDia });
   b(f, 'Cuenta 3-2-1', () => { if (modo !== 'jugando') return msg('Primero empezá un día.'); volverDePausa(); });
   f = fila();
-  b(f, 'Vaciar platos y estaciones', () => { if (!enJuego()) return; cancelar(); D.platos = D.platos.map(() => null); ['plancha', 'horno', 'freidora', 'gaseosa', 'tabla', 'calentador'].forEach(k => D[k] = D[k].map(() => null)); sucio = true; msg('Todo vacío.'); }, { off: sinDia });
+  b(f, 'Vaciar platos y estaciones', () => { if (!enJuego()) return; cancelar(); D.platos = D.platos.map(() => null); ['plancha', 'horno', 'freidora', 'gaseosa', 'tabla', 'calentador', 'licuadora', 'pileta'].forEach(k => D[k] = D[k].map(() => null)); D.sucios = D.sucios.map(() => false); sucio = true; msg('Todo vacío.'); }, { off: sinDia });
   sub('Tutorial');
   f = fila(); si(f, 'Guía y consejos', 'guia');
   nota('Repetir la guía de una receta:');
@@ -446,7 +446,8 @@
 
   // ---- Abrir y cerrar
   const ancha = () => matchMedia(`(min-width: ${ANCHA}px)`).matches; // el mismo corte que el CSS
-  const margen = () => { DBG.margen = !capa.hidden && ancha() ? ANCHO : 0; ajustar(); };
+  // Con la hoja cerrada, el juego deja libre el ancho de la pestaña DEBUG: si no, en pantallas angostas la pestaña tapa el Tacho
+  const margen = () => { DBG.margen = !capa.hidden && ancha() ? ANCHO : capa.hidden ? tab.offsetWidth : 0; ajustar(); };
   const abrir = s => {
     capa.hidden = !s; tab.hidden = s;
     sesion('cocina-dbg-abierto', s ? '1' : '0');
