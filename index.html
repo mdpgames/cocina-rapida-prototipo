@@ -955,20 +955,148 @@ body:has(#mano:not(:empty)) #cocina [data-t] { cursor: grabbing; }
 #capa .panel.cierre .tabla tr.total { background: #f4dfba; }
 #capa .panel .opcion-volumen input { accent-color: #9f4f22; }
 
-@media (min-width: 901px), (orientation: landscape) and (pointer: fine) {
-  /* Los avisos sobre clientes aprovechan el borde superior de la mesada. */
-  #consejo.derecha { left: 495px !important; right: 34px; top: 316px !important; width: max-content; max-width: 1050px; padding-block: 9px; }
-  #consejo.derecha::after { display: none; }
+/* El mensaje siempre ocupa una franja propia. Nunca tapa una entrega ni una estación. */
+#escenario {
+  --inicio-mensaje: 84px;
+  --inicio-cocina: 158px;
+  --izquierda-mensaje: 380px;
+  --espacio-mano: 0px;
+  --texto-mensaje: 27px;
+}
+body.letra-grande #escenario { --texto-mensaje: 32px; --inicio-cocina: 168px; }
+body:has(#mano.en-mesa:not(:empty)) #escenario { --espacio-mano: 110px; }
+#escenario :is(#aviso,#consejo,#estado-turno) {
+  left: calc(var(--izquierda-mensaje) + var(--espacio-mano)) !important;
+  right: 20px !important;
+  top: var(--inicio-mensaje) !important;
+  width: fit-content !important;
+  max-width: calc(100% - var(--izquierda-mensaje) - var(--espacio-mano) - 20px) !important;
+  margin-inline: auto;
+  padding: 6px 22px;
+  text-align: center;
+  text-wrap: balance;
+  font-size: var(--texto-mensaje);
+  line-height: 1.1;
+  transform: none !important;
+  border-radius: 20px;
+}
+#escenario #consejo {
+  background: #fff7db;
+  color: #42210e;
+  border: 3px solid #69351c;
+  box-shadow: inset 0 0 0 4px #ffc33c;
+  font-weight: 700;
+}
+#consejo::after { display: none; }
+#escenario #aviso { background: #7e2416; color: #fff9cc; }
+#escenario:has(#aviso:not(:empty)) #consejo { display: none !important; }
+#escenario #cocina { top: var(--inicio-cocina); }
+#escenario [data-t].guia, #hud #b-salto-cocina.orientar {
+  outline: 7px solid #ffda30; outline-offset: 2px;
+  box-shadow: 0 0 0 3px #39200b, 0 0 0 12px #713100;
+  z-index: 1;
+}
+#escenario [data-t]:focus-visible { outline: 6px solid #fff; outline-offset: -5px; box-shadow: inset 0 0 0 11px #185b9f !important; }
+#escenario [data-t].guia:focus-visible { outline-color: #ffdb28; }
+#escenario #hud .placa { border-radius: 24px; }
+#escenario #hud .racha { background: linear-gradient(#a43320,#7b251a); }
+#escenario #hud :is(.dia,.plata) { white-space: nowrap; }
+#escenario #hud .hud-aux, #hud #b-salto-cocina:not([hidden]) {
+  color: #461f0d;
+  background: linear-gradient(#ffe696, #ffc352 49%, #ffad36 51%, #ffc558);
+  border: 4px solid #773318;
+  box-shadow: inset 0 4px #fff4b5, inset 0 -7px #e68123, 0 4px 0 #501f0e;
+}
+#hud #b-salto-cocina:not([hidden]) { font-weight: 700; text-shadow: none; }
+#hud button:active { transform: translateY(3px); }
+#mano.en-mesa > div {
+  display: grid;
+  place-items: center;
+  width: 138px; height: 138px;
+  border: 6px solid #6e361a; border-radius: 50%;
+  background: #fff5d8;
+  box-shadow: inset 0 0 0 6px #ffbd2f;
+  transform: translate(-50%, -50%) scale(.52);
+}
+#mano.en-mesa .it { position: absolute; transform: scale(.85); }
+body:has(#capa.visible,#mini.visible) #mano { visibility: hidden; }
+#escenario:has(#mini.visible) #hud button { visibility: hidden; }
+#mini .mini-pausa {
+  display: grid;
+  place-items: center;
+  min-width: max(74px, calc(44px / var(--escala)));
+  min-height: max(74px, calc(44px / var(--escala)));
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 50%;
+}
+#mini .mini-pausa img { width: max(74px, calc(44px / var(--escala))); }
+#mini .mini-caja { transform: scale(1.2); }
+#mini .mini-zona:focus-visible { outline: 5px solid #185b9f; outline-offset: 2px; border-radius: 24px; }
+#mini .mini-nota .corte-dominado { color: #314b22; background: #fff8df; padding: 5px 10px; border-radius: 10px; }
+#mini .mini-tiempo { height: 17px; background: #5f412b; }
+#mini .mini-tiempo i { background: #ed9923; }
+#mini .mc-linea:not(.cortada) { filter: drop-shadow(2px 0 1px #402013) drop-shadow(-2px 0 1px #402013); }
+
+@media (min-width: 901px), (orientation: landscape) {
+  #escenario:not(:has(#capa.visible)) { width: min(2200px, var(--ancho-vista)); height: min(1260px, var(--alto-vista)); }
+  #clientes { height: 100%; }
+  #escenario #cocina { padding-top: 0; }
+  #escenario #hud { z-index: 2; }
 }
 
 @media (max-width: 900px) and (orientation: portrait) {
   #escenario { transform: translateX(-50%) scale(.4); }
   #clientes { border-top-color: var(--moldura); }
-  /* La fila dispone de su espacio desde que se desbloquea. Sus entradas no mueven los objetos. */
-  #escenario[data-fila-disponible="1"] #clientes { top: 330px; }
-  #escenario[data-fila-disponible="1"] #cocina { top: 860px; }
-  #escenario[data-fila-disponible="1"] #aviso { top: 743px; }
-  #escenario[data-fila-disponible="1"] #consejo { top: 743px !important; }
+  #escenario, body.letra-grande #escenario {
+    --izquierda-mensaje: 20px;
+    --inicio-mensaje: 668px;
+    --texto-mensaje: 36px;
+    --inicio-cocina: 782px;
+  }
+  body.letra-grande #escenario { --texto-mensaje: 41px; }
+  #escenario #clientes { top: 244px; }
+  #escenario #fila { top: -12px; right: auto; left: 408px; transform: translateY(-93px); }
+  #escenario #fila .en-fila { width: 64px; }
+  #escenario #hud #b-silencio { display: none; }
+  #escenario #hud #b-recetario { margin-right: 0; }
+  #escenario #hud #b-pausa, #escenario #hud #b-recetario {
+    width: 118px; height: 118px; min-height: 118px; min-width: 118px;
+  }
+  #escenario #hud #b-pausa img { width: 118px; height: 118px; }
+  #escenario #hud #b-salto-cocina:not([hidden]) { font-size: 34px; height: 114px; width: 246px; border-radius: 28px; }
+  #escenario #hud .plata { font-size: 39px; }
+  #escenario #hud .dinero { padding-bottom: 27px; }
+  #escenario #hud .meta { right: 132px; }
+  #escenario #hud .estrellas img { width: 34px; height: 34px; }
+  #escenario #hud .racha { font-size: 35px; }
+  #escenario.pocos-clientes {
+    --inicio-mensaje: 491px;
+    --inicio-cocina: 605px;
+  }
+  #escenario.pocos-clientes #clientes {
+    grid-template-rows: 190px;
+    height: 232px;
+  }
+  .pocos-clientes .cliente.vacio:nth-last-child(-n+2) { display: none; }
+  .pocos-clientes .cliente { height: 190px; }
+  .pocos-clientes .cliente:not(.vacio):first-child:has(+ .cliente.vacio) {
+    grid-column: 1 / -1; width: min(100%, 512px); justify-self: center;
+  }
+  .pocos-clientes .cliente:not(.vacio):first-child + .cliente.vacio { display: none; }
+  #escenario #hud .placa { padding-inline: 13px; }
+  #escenario #cocina { padding: 12px 10px 16px; }
+  #escenario #fila-ingredientes { padding-block: 16px 10px; }
+  #escenario #fila-estaciones:has(> .estacion:only-child) { margin-top: clamp(0px, calc((var(--alto-vista) - 1500px) / 3), 140px); }
+  #escenario .ventana { height: calc(var(--inicio-cocina) + 100px); }
+  #escenario .banco-cocina { top: var(--inicio-cocina); }
+  #escenario.pocos-clientes:has(#fila-estaciones) .banco-cocina::after { height: clamp(520px, calc(100% - 430px), 1050px); }
+  #mano.en-mesa > div { transform: translate(-50%, -50%) scale(.72); }
+  #mini .mini-caja { transform: scale(1.32); }
+  #escenario .flotante { font-size: 42px; }
   #fila-platos { flex: 0 0 auto; min-height: 0; padding-block: 14px; row-gap: 12px; }
   #fila-platos > .plato { flex-basis: 190px; width: 190px; height: 190px; }
   #fila-platos > .estacion.tacho { order: 1; }
@@ -986,50 +1114,170 @@ body:has(#mano:not(:empty)) #cocina [data-t] { cursor: grabbing; }
 
 @media (max-width: 340px) and (orientation: portrait) {
   #hud { grid-template-columns: 160px 210px minmax(0, 1fr) 130px; grid-template-rows: 102px 126px; }
-  #hud :is(#b-pausa, #b-recetario, #b-silencio) { width: 126px; height: 126px; min-width: 126px; min-height: 126px; }
-  #hud #b-recetario { margin-right: 134px; }
+  #escenario #hud :is(#b-pausa, #b-recetario, #b-salto-cocina) { min-width: 126px; min-height: 126px; }
   #cocina #fila-estaciones .estacion { padding-inline: 4px; }
   #cocina #fila-estaciones .lugares { gap: 6px; }
   #cocina #fila-ingredientes .cajon, #cocina #fila-platos .lugar, #cocina #fila-estaciones :is(.lugar, .cajon.cajon-est) { min-width: 126px; min-height: 126px; }
   #capa .panel .btn, #capa .panel input, #mini .mini-pausa { min-height: 126px; }
 }
 
-@media (max-width: 900px) and (orientation: landscape) and (pointer: coarse) {
+@media (max-width: 1100px) and (orientation: landscape) {
   html, body { overflow: hidden; touch-action: pan-y; }
   body:has(#capa:not(.visible)) #dbg-tab { display: none; }
-  #hud { top: 8px; height: 132px; gap: 8px; }
-  #hud .placa { height: 106px; padding: 8px 12px; font-size: 34px; }
-  #hud .dia { white-space: nowrap; }
-  #hud .tiempo { min-width: 156px; display: grid; grid-template-columns: 40px 1fr; grid-template-rows: 42px 15px; gap: 7px; }
-  #hud .tiempo > img { width: 40px; height: 40px; }
+  #escenario, body.letra-grande #escenario {
+    --inicio-cocina: 228px; --inicio-mensaje: 132px; --texto-mensaje: 34px;
+    --toque: clamp(88px, calc(44.25px / var(--escala)), 130px);
+  }
+  body.letra-grande #escenario { --texto-mensaje: 39px; }
+  #escenario #hud { top: 7px; height: 114px; gap: 11px; }
+  #hud .placa { height: 100px; padding: 8px 10px; font-size: 34px; }
+  #hud .dia { flex: none; }
+  #hud .tiempo { min-width: 157px; display: grid; grid-template-columns: 45px 1fr; grid-template-rows: 46px 15px; gap: 6px; }
+  #hud .tiempo > img { width: 45px; height: 45px; }
   #hud .reloj { grid-column: 1 / -1; grid-row: 2; width: 100%; height: 14px; }
-  #hud .reloj-segundos { grid-column: 2; grid-row: 1; min-width: 0; font-size: 33px; text-align: right; }
-  #hud .dinero { min-width: 282px; padding-bottom: 24px; }
-  #hud .dinero > img { width: 39px; height: 39px; }
-  #hud .plata { font-size: 36px; white-space: nowrap; }
+  #hud .reloj-segundos { grid-column: 2; grid-row: 1; min-width: 0; font-size: 36px; text-align: right; }
+  #hud .racha { flex: 0 0 128px; line-height: 1; text-align: center; justify-content: center; }
+  #hud .dinero { min-width: 290px; padding-bottom: 24px; }
+  #hud .dinero > img { width: 41px; height: 41px; }
+  #hud .plata { font-size: 34px; }
   #hud .estrellas { position: absolute; right: 10px; bottom: 8px; }
-  #hud .estrellas img { width: 24px; height: 24px; }
-  #hud .meta { right: 94px; left: 58px; bottom: 12px; height: 9px; }
-  #hud :is(#b-pausa, #b-recetario, #b-silencio) { flex: 0 0 132px; width: 132px; height: 132px; min-width: 132px; min-height: 132px; font-size: 60px; padding: 8px; }
-  #hud #b-pausa img { width: 116px; height: 116px; }
-  #aviso, #consejo { left: 380px !important; right: 16px !important; top: 148px !important; width: auto !important; max-width: none !important; transform: none !important; padding: 10px 18px; font-size: 34px; line-height: 1.15; }
-  #consejo::after { display: none; }
-  #escenario:has(#aviso:not(:empty)) #consejo { display: none !important; }
-  #cocina { top: 224px; gap: 14px; overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin; padding: 8px 8px 14px; }
+  #hud .estrellas img { width: 30px; height: 30px; }
+  #hud .meta { right: 114px; left: 58px; bottom: 12px; height: 10px; }
+  #escenario #hud #b-silencio { display: none; }
+  #escenario #hud :is(#b-pausa, #b-recetario) {
+    flex: 0 0 var(--toque); width: var(--toque); height: var(--toque);
+    min-width: var(--toque); min-height: var(--toque); padding: 7px;
+  }
+  #escenario #hud #b-pausa { padding: 0; }
+  #hud #b-pausa img { width: 100%; height: 100%; }
+  #escenario #hud #b-salto-cocina:not([hidden]) {
+    display: inline-flex; flex: none; order: -1;
+    align-items: center; justify-content: center;
+    width: 239px; height: var(--toque); padding: 5px; margin: 0;
+    border-radius: 25px; font-size: 34px; line-height: 1.05;
+  }
+  #escenario #cocina {
+    gap: 14px; overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y;
+    scrollbar-width: thin; scrollbar-color: #8a5226 #ffe7ba; padding: 12px 10px 14px;
+  }
   #fila-ingredientes, #fila-platos, #fila-estaciones { width: 100%; zoom: 1 !important; flex: none; height: auto; }
-  #fila-ingredientes { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px 8px; padding: 10px; }
-  #fila-ingredientes .cajon { width: 100%; min-width: 132px; height: 132px; }
+  #fila-ingredientes { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px 8px; padding: 13px 10px 8px; }
+  #fila-ingredientes .cajon { width: 100%; min-width: var(--toque); height: 132px; background-size: min(100%, 156px) auto; }
+  #fila-ingredientes:has(> :nth-child(5):last-child) { grid-template-columns: repeat(5, 154px); width: auto; }
+  #fila-ingredientes:has(> :nth-child(9)) { grid-template-columns: repeat(6, minmax(0, 1fr)); width: min(100%, 1080px); }
   #fila-platos { flex-wrap: wrap; justify-content: center; gap: 12px 10px; align-items: center; padding: 9px 12px; }
-  #fila-platos .plato { width: 164px; height: 164px; flex: 0 0 164px; }
+  #fila-platos:has(> .ayudante-mozo) { padding-left: 65px; }
+  #fila-platos .plato { width: 166px; height: 166px; flex: 0 0 166px; }
+  #fila-platos > img.ayudante-mozo { position: absolute; top: 4px; left: 2px; width: 60px; height: 60px; margin: 0; }
   #fila-platos .estacion { min-width: 0; }
-  #fila-platos .lugar, #fila-estaciones :is(.lugar, .cajon.cajon-est) { width: 132px; min-width: 132px; height: 132px; min-height: 132px; }
+  #fila-platos .lugar, #fila-estaciones :is(.lugar, .cajon.cajon-est) {
+    width: max(116px,var(--toque)); min-width: var(--toque); height: max(116px,var(--toque)); min-height: var(--toque);
+  }
   #fila-platos .tacho { width: auto; }
   #fila-platos .matafuego .lugar img, #fila-platos .tacho .lugar img { width: 105px; height: 118px; object-fit: contain; }
   #fila-estaciones { display: flex; flex-wrap: wrap; gap: 12px 10px; justify-content: center; align-items: flex-start; }
   #cocina #fila-estaciones .estacion { flex: 0 0 calc(25% - 8px); min-width: 0; padding-inline: 3px; }
+  #cocina #fila-estaciones .estacion:only-child { flex-basis: auto; padding-inline: 25px; }
   #cocina #fila-estaciones .lugares { min-width: 0; flex-wrap: wrap; gap: 6px; justify-content: center; }
-  #cocina .estacion h4 { font-size: 34px; }
+  #cocina .estacion h4 { font-size: 32px; white-space: nowrap; padding-inline: 7px; }
   .punto { width: 46px; height: 46px; font-size: 29px; }
+  #mini .mini-caja { transform: scale(1.44); }
+  #escenario .flotante { font-size: 42px; }
+}
+/* La fila de artefactos aprovecha el ancho de los teléfonos alargados.
+   Las tandas de cuatro conservan su tamaño táctil en una cuadrícula de 2 × 2. */
+@media (min-aspect-ratio: 2/1) and (min-height: 360px) and (max-width: 1100px) {
+  #escenario, body.letra-grande #escenario { --inicio-cocina: 202px; --inicio-mensaje: 128px; }
+  #escenario #cocina { gap: 12px; padding: 10px; bottom: 5px; }
+  #escenario #fila-ingredientes:has(> :nth-child(9)) { grid-template-columns: repeat(12,minmax(0,1fr)); width: 100%; }
+  #escenario #fila-ingredientes:has(> :nth-child(9)) :is(.puesto-local,.cajon) { height: 116px; }
+  #escenario #fila-ingredientes .puesto-local { grid-template-columns: 49% 1fr; }
+  #escenario #fila-ingredientes .cajon { background-size: min(121%,155px) auto; }
+  #escenario #fila-platos { padding-block: 7px; gap: 8px; }
+  #escenario #fila-platos .plato { width: 136px; flex-basis: 136px; height: 136px; }
+  #escenario #fila-platos .lugar, #escenario #fila-estaciones :is(.lugar, .cajon.cajon-est) {
+    width: max(104px,var(--toque)); height: max(108px,var(--toque));
+  }
+  #escenario #cocina .estacion { padding: 5px 3px; gap: 6px; }
+  #escenario #cocina .estacion h4 { font-size: 30px; }
+  #escenario #fila-estaciones { align-items: stretch; }
+  #escenario #fila-estaciones .estacion:not(:only-child) { flex: 0 0 calc(18% - 11px); }
+  #escenario #fila-estaciones .estacion.horno { flex-basis: 10%; }
+  #escenario #fila-estaciones .lugares { align-content: center; }
+}
+@media (max-width: 660px) and (orientation: landscape) {
+  #escenario #hud { gap: 8px; }
+  #escenario #hud #b-salto-cocina:not([hidden]) { width: 211px; font-size: 30px; }
+  #escenario #hud .racha { flex-basis: 117px; font-size: 32px; }
+  #escenario #hud .tiempo { grid-template-columns: 1fr; min-width: 112px; }
+  #escenario #hud .tiempo > img { display: none; }
+  #escenario #hud .reloj-segundos { grid-column: 1; justify-self: center; }
+  #escenario #hud .placa { padding-inline: 7px; gap: 4px; }
+}
+/* Las tablets grandes conservan sus cuatro lugares pero el mostrador pasa arriba. */
+@media (min-width: 901px) and (orientation: portrait) {
+  #escenario:not(:has(#capa.visible)) { height: min(2500px, var(--alto-vista)); }
+  #escenario, body.letra-grande #escenario {
+    --inicio-mensaje: 388px; --inicio-cocina: 478px; --izquierda-mensaje: 20px; --texto-mensaje: 34px;
+  }
+  body.letra-grande #escenario { --texto-mensaje: 38px; }
+  #escenario .ventana { inset: 0 0 auto; height: 44%; }
+  #escenario .banco-cocina { left: 0; height: 60%; background-size: cover; }
+  #escenario #hud { top: 15px; height: 90px; }
+  #escenario #hud :is(#b-recetario,#b-silencio,#b-pausa), #hud #b-pausa img { width: 84px; height: 84px; }
+  #escenario #hud .placa { height: 84px; }
+  #escenario #clientes {
+    inset: 128px 20px auto;
+    width: auto; height: 246px; padding: 14px;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    border: 6px solid var(--madera-canto); border-radius: 24px;
+  }
+  #escenario #clientes::before { background: #4b271812; }
+  #escenario .cliente { width: 100%; height: 204px; }
+  #escenario .cliente.familia { grid-column: span 2; align-items: center; }
+  #escenario .cliente.familia .globo { height: 130px; }
+  #escenario .cliente.familia .persona2 { position: relative; left: auto; top: auto; }
+  #escenario .cliente.familia .barra { left: 235px; }
+  #escenario #fila { top: -125px; width: 334px; left: 0; }
+  #escenario #cocina { left: 20px; gap: 22px; }
+  #escenario #fila-estaciones {
+    display: flex; flex-wrap: wrap; height: auto;
+    gap: 18px; zoom: 1 !important;
+  }
+  #escenario #fila-estaciones .estacion {
+    flex: 0 0 calc(33.33% - 14px); min-height: 260px;
+    justify-content: center;
+  }
+  #escenario #fila-estaciones .estacion h4 { font-size: 30px; }
+  #escenario #fila-estaciones .lugares { flex-wrap: wrap; justify-content: center; }
+  #escenario #fila-estaciones .lugar { min-width: 98px; min-height: 112px; }
+  #escenario #fila-platos .matafuego .lugar { min-width: 88px; }
+}
+@media (min-width: 901px) and (max-aspect-ratio: 9/10) {
+  #escenario #fila-platos {
+    flex-wrap: wrap; align-content: center;
+    gap: 24px; zoom: 1 !important;
+  }
+  #escenario #fila-platos::after { content: ""; order: 1; flex-basis: 100%; }
+  #escenario #fila-platos .plato { width: 242px; height: 242px; }
+  #escenario #fila-platos .estacion { order: 2; padding: 14px 24px; }
+  #escenario #fila-platos .lugar { min-width: 124px; min-height: 132px; }
+  #escenario #fila-platos h4 { font-size: 30px; }
+  #escenario #fila-platos > .ayudante-mozo { position: absolute; left: 20px; top: 16px; }
+}
+@media (min-width: 900px) and (orientation: landscape) and (max-width: 1100px) and (max-aspect-ratio: 3/2) {
+  #escenario #fila-ingredientes:has(> :nth-child(9)) {
+    width: 100%; grid-template-columns: repeat(12,minmax(0,1fr)); gap: 5px;
+  }
+  #escenario #fila-ingredientes .puesto-local { grid-template-columns: 48% 1fr; }
+  #escenario #fila-ingredientes .cajon { background-size: 118% auto; }
+  #escenario #fila-ingredientes .it { transform: scale(.62); }
+  #escenario #fila-estaciones .estacion { flex-basis: calc(33.33% - 7px); }
+  #escenario #fila-estaciones :is(.lugar,.cajon-est) { width: 88px; min-width: 88px; height: 100px; min-height: 100px; }
+  #escenario #fila-estaciones .lugares { gap: 5px; }
+  #escenario #fila-estaciones .estacion h4 { font-size: 28px; }
+}
+@media (max-width: 900px) and (orientation: landscape) and (pointer: coarse) {
   #capa { touch-action: pan-y; }
   #capa > .panel { max-height: 846px; overflow-y: auto; touch-action: pan-y; }
   #capa .panel .btn, #capa .panel input[type="range"], #mini .mini-pausa { min-height: 132px; font-size: 38px; }
@@ -2000,7 +2248,7 @@ body.menos-mov .fx-calor { display: none; }
 @keyframes sale-porcion { from { transform: scale(.7); } 55% { transform: scale(1.12) translateY(-6px); } }
 @keyframes cocina-local { from { transform:translateY(1px) rotate(-1deg); } to { transform: translateY(-3px) rotate(1deg); } }
 @keyframes destello-pedido { to { transform: scale(1.12) rotate(12deg); } }
-@media (max-width:900px) and (orientation:portrait), (max-width:900px) and (orientation:landscape) and (pointer:coarse) {
+@media (max-width:900px) and (orientation:portrait), (max-width:1100px) and (orientation:landscape) {
   #fila-ingredientes .puesto-local { width:100%; grid-column:span 2; grid-template-columns: 44% 1fr; height:132px; gap:6px; }
   #cocina #fila-ingredientes .puesto-local > .cajon { width:100%; height:132px; min-width:0; }
   .equipo-local { margin:4px 0 0; }
@@ -2573,6 +2821,366 @@ body.letra-grande #capa .carta-libro .carta-paso-contenido > p { font-size: 29px
   #capa .carta-libro .carta-paso-contenido > p { font-size: 33px; }
   .carta-paso-contenido { grid-template-columns: minmax(0, 1fr) minmax(275px, .96fr); }
   .carta-contador { font-size: 32px; }
+}
+
+</style>
+<style>
+/* Las ventanas siguen dentro del escenario. Compensar su escala evita que
+   el texto y los controles se achiquen con la cocina en teléfonos apaisados. */
+html:has(#capa.visible), body:has(#capa.visible) { overflow: hidden; touch-action: pan-y pinch-zoom; }
+#escenario:has(#capa.visible) { overflow: visible; }
+#capa.visible {
+  --toque: max(64px, 45px / var(--escala));
+  --texto: max(24px, 15px / var(--escala));
+  --chico: max(20px, 13px / var(--escala));
+  --boton: max(30px, 16px / var(--escala));
+  --titulo: max(43px, 21px / var(--escala));
+  --lectura: 1;
+  --margen: max(16px, 8px / var(--escala));
+  --lateral: max(var(--margen), env(safe-area-inset-left) / var(--escala), env(safe-area-inset-right) / var(--escala));
+  inset: 50% auto auto 50%;
+  width: var(--ancho-vista);
+  height: var(--alto-vista);
+  transform: translate(-50%, -50%);
+  padding: max(var(--margen), env(safe-area-inset-top) / var(--escala)) var(--lateral)
+           max(calc(var(--margen) + 6px), env(safe-area-inset-bottom) / var(--escala));
+  overflow: hidden;
+  touch-action: pan-y pinch-zoom;
+}
+body.letra-grande #capa.visible { --lectura: 1.22; }
+#capa.visible:has(.menu-titulo) { padding-block: 0; }
+#capa.visible:has(.menu-titulo), #capa.visible:has(.panel-ajustes[data-contexto="portada"]) {
+  background-position: 63% 25%;
+}
+#capa.visible > .panel:not(.menu-titulo) {
+  min-width: 0;
+  max-width: 100%;
+  max-height: 100%;
+  overscroll-behavior: contain;
+}
+#capa.visible > .panel:is(.inicio,.cierre,.panel-recorrido,.tienda-panel) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: var(--margen);
+}
+#capa :is(.detalle-dia,.detalle-cierre,.itinerario,.tienda) {
+  min-height: 0;
+  overflow: auto;
+  touch-action: pan-y pinch-zoom;
+  scrollbar-width: thin;
+  scrollbar-color: #98613a #f2d8ab;
+  overscroll-behavior: contain;
+  padding: 11px;
+}
+#capa .detalle-cierre:focus-visible, #capa .tienda:focus-visible { outline: 4px solid #225c82; outline-offset: -4px; }
+#capa .icono-menu { width: 1.15em; height: 1.15em; flex: none; pointer-events: none; }
+#capa .panel .btn:has(.icono-menu), #capa .panel h2:has(.icono-menu), .jugar-turno {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .32em;
+}
+#capa.visible > .panel .btn {
+  min-height: var(--toque);
+  min-width: var(--toque);
+  margin: 0;
+  padding: .36em .95em;
+  font-size: var(--boton);
+  line-height: 1.14;
+  touch-action: manipulation;
+}
+#capa.visible .panel :is(button, input, select):focus-visible {
+  outline: max(4px, 2px / var(--escala)) solid #154e7c;
+  outline-offset: max(4px, 2px / var(--escala));
+  box-shadow: 0 0 0 max(5px, 2.5px / var(--escala)) #fffdf1;
+}
+#capa.visible .panel :is(button, input, select) { scroll-margin-block: 14px; }
+#capa.visible .panel :is(.acciones-panel,.acciones-pausa) { gap: var(--margen); }
+#capa.visible .panel:not(.menu-titulo) .acciones-panel {
+  flex: none;
+  margin-top: 10px;
+  padding: 12px 0 5px;
+  border-top: 3px dashed #dfa969;
+}
+#capa.visible .panel :is(.chef p,.encargo-turno,.estreno-local b,.reglas-repeticion) {
+  font-size: calc(var(--texto) * var(--lectura));
+  line-height: 1.24;
+}
+#capa.visible .panel :is(.encargo-turno,.chef) { max-width: none; margin: 10px auto; }
+#capa.visible .panel .chef img.chef-cara { width: 122px; height: 122px; }
+#capa .panel .chef .chef-dice::before { top: calc(50% - 10px); }
+
+/* Portada. El chef queda junto al logo en horizontal y entre el logo y
+   las acciones en vertical. La opción de borrar el progreso va separada. */
+#capa.visible .panel.menu-titulo {
+  width: min(49%, 960px);
+  padding: min(8%, 90px) 0 0;
+  gap: max(24px, 10px / var(--escala));
+}
+#capa.visible .menu-titulo .logo { width: 100%; max-height: 41%; object-fit: contain; margin: 0; }
+#capa.visible .menu-titulo .brillos i:nth-child(4) { left: 92%; }
+#capa.visible .menu-titulo .acciones-panel { margin: 0; flex-wrap: nowrap; width: 100%; }
+#capa.visible .menu-titulo .btn.sec {
+  width: 39%;
+  max-width: 330px;
+  padding: .38em .4em;
+  font-size: max(34px, 16px / var(--escala));
+}
+#capa.visible .menu-titulo :is(#b-jugar,#b-seguir) {
+  min-width: 56%;
+  padding: .31em .8em;
+  font-size: 57px;
+  min-height: max(var(--toque), 110px);
+}
+#capa.visible .menu-titulo #b-seguir { font-size: max(46px, 18px / var(--escala)); }
+#capa.visible :is(#b-jugar,#b-seguir,#b-volver,#b-empezar-turno) .icono-menu {
+  height: .82em;
+  width: .82em;
+  filter: drop-shadow(0 3px 0 #215212);
+}
+#capa.visible .menu-titulo #b-nueva {
+  min-height: var(--toque);
+  padding: .25em 1em;
+  font-size: max(24px, 15px / var(--escala));
+  background: #422318f2;
+}
+
+/* Apertura, pausa y resultados. Las acciones principales se mantienen al
+   alcance incluso si el detalle de una fiesta o la letra grande pide scroll. */
+#capa.visible > .panel.inicio { width: 980px; }
+#capa.visible .inicio .postal h2 { font-size: var(--titulo); }
+#capa.visible .inicio .datos-dia {
+  font-size: max(34px, 18px / var(--escala));
+  line-height: 1.15;
+  margin: 16px 0;
+}
+#capa .inicio .estreno-local, #capa .pausa .estreno-local { flex-wrap: wrap; gap: 10px; }
+#capa .inicio .nuevo-menu { margin: 8px 0; gap: 14px; }
+#capa.visible .inicio .nuevo-menu .grande { font-size: calc(var(--texto) * var(--lectura)); }
+#capa.visible .inicio #b-empezar-turno {
+  align-self: center;
+  flex: none;
+  min-height: max(var(--toque), 76px);
+  margin: 10px auto 8px;
+  font-size: max(34px, 18px / var(--escala));
+  -webkit-text-stroke-width: .11em;
+}
+#capa.visible > .panel:is(.pausa,.confirmacion) { width: 850px; padding: calc(var(--margen) * 1.75); }
+#capa.visible :is(.pausa,.confirmacion,.cierre) h2 { font-size: var(--titulo); margin-bottom: 8px; }
+#capa.visible .confirmacion p { font-size: calc(var(--texto) * var(--lectura)); margin: 20px auto; }
+#capa.visible .pausa #b-volver { margin: 16px auto 8px; min-width: 54%; }
+#capa.visible .pausa .acciones-pausa { margin: 16px auto 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#capa.visible .pausa .acciones-pausa .btn { padding-inline: .32em; height: 100%; }
+#capa.visible > .panel.cierre { width: 1190px; }
+#capa.visible .cierre .balance-turno { margin: 8px auto; }
+#capa.visible .cierre :is(.tabla,.estado-cierre,.premio-local p) { font-size: calc(var(--texto) * var(--lectura)); }
+#capa.visible .cierre .tabla { width: 100%; margin: 0; }
+#capa.visible .cierre .tabla td { padding: .16em .5em; }
+#capa.visible .cierre .tabla tr.total td { font-size: 1.12em; font-weight: 900; }
+#capa.visible .cierre :is(.sutil,.estrellas-cierre div) { font-size: calc(var(--chico) * var(--lectura)); }
+#capa.visible .cierre .manana { font-size: calc(var(--texto) * var(--lectura)) !important; }
+#capa.visible .cierre .estrellas-cierre img { width: 95px; height: 95px; }
+#capa.visible .cierre #b-sinapuro { margin-bottom: 8px; }
+
+/* Recorrido. El turno activo, los ya jugados y los pendientes tienen
+   señales distintas que se entienden también sin color. */
+#capa.visible > .panel.panel-recorrido { width: 1320px; }
+#capa :is(.cabecera-recorrido,.cabecera-tienda) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 0 10px;
+}
+#capa :is(.cabecera-recorrido,.cabecera-tienda) h2 { font-size: var(--titulo); margin: 0; }
+#capa .panel .ahorros-recorrido { font-size: max(var(--texto), 30px); color: #305329; }
+#capa .cabecera-recorrido .record { margin: 0 15px 0 auto; font-size: var(--chico); font-weight: bold; }
+#capa .locales-recorrido { margin: 0; gap: 12px; padding: 13px; }
+#capa .local-recorrido { min-height: var(--toque); font-size: var(--chico); }
+#capa .local-recorrido[aria-current] { outline: 6px solid #ffe7a5; }
+#capa .local-recorrido .paisaje { height: 85px; }
+#capa .semana-recorrido { grid-template-columns: var(--toque) 1fr var(--toque); margin-block: 17px; }
+#capa .semana-recorrido h3 { font-size: max(30px, 16px / var(--escala)); }
+#capa .semana-recorrido p { font-size: calc(var(--chico) * var(--lectura)); }
+#capa.visible .panel-recorrido .flecha-recorrido {
+  width: var(--toque);
+  height: var(--toque);
+  font-size: calc(var(--toque) * .74);
+  padding: 0;
+  line-height: 1;
+}
+#capa .ticket-turno { min-height: var(--toque); font-size: calc(var(--chico) * var(--lectura)); gap: 6px; padding: 12px 4px; }
+#capa .ticket-turno b { font-size: 1.12em; }
+#capa .ticket-turno small { font-size: 1em; overflow-wrap: anywhere; }
+#capa .ticket-turno:disabled { background: #efe1c8; color: #634831; }
+#capa .ticket-turno .encargo-ganado { color: #275730; font-weight: bold; }
+#capa .ticket-turno.turno-actual { border: 4px solid #255523; color: #fff; background: linear-gradient(#387337,#235632); box-shadow: 0 5px 0 #163725; }
+#capa .turno-actual :is(small,.encargo-ganado) { color: #fff3c5; }
+#capa .turno-actual .jugar-turno { font-size: 1.04em; }
+#capa .turno-actual .jugar-turno .icono-menu { width: .75em; }
+
+/* Tienda. Encabezado, pestañas y navegación fuera de la lista desplazable. */
+#capa.visible > .panel.tienda-panel { width: 1410px; }
+#capa.visible .tienda-panel .pestanas-tienda { flex-wrap: nowrap; margin: 10px 0; gap: 16px; }
+#capa.visible .pestanas-tienda .btn { font-size: var(--texto); }
+#capa.visible .tienda-panel .tienda {
+  width: 100%;
+  max-height: none;
+  margin: 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+}
+#capa .producto { min-width: 0; gap: 9px; padding: 14px 12px; overflow-wrap: anywhere; }
+#capa .producto .ico { line-height: 0; }
+#capa .producto :is(b,.nivel-completo) { font-size: calc(var(--texto) * var(--lectura)); }
+#capa .producto :is(.contexto-mejora,dt) { font-size: calc(var(--chico) * var(--lectura)); line-height: 1.16; }
+#capa .producto dd { font-size: calc(var(--chico) * var(--lectura) * 1.08); }
+#capa.visible .producto .btn, #capa .producto .nivel-completo {
+  margin-top: auto;
+  width: 100%;
+  font-size: var(--texto);
+  padding-inline: .18em;
+}
+#capa .producto .nivel-completo { color: #275730; }
+#capa.visible > .tienda-panel.panel .producto .btn:disabled {
+  color: #573d2c;
+  background: #ecdeca;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+  box-shadow: none;
+  filter: none;
+  opacity: 1;
+}
+
+/* Accesibilidad y recetario. */
+#capa.visible > .panel.opciones.panel-ajustes { --ajustes-texto: var(--texto); --ajustes-ayuda: var(--chico); }
+#capa.visible .panel-ajustes .ajustes-cabecera h2 { font-size: var(--titulo); }
+#capa.visible .panel-ajustes .ajustes-seccion h3 { font-size: max(29px, var(--texto)); }
+#capa.visible .panel-ajustes .opcion { min-height: calc(var(--toque) + 16px); }
+#capa.visible .panel-ajustes .opcion-volumen output { font-size: var(--texto); }
+#capa.visible .panel-ajustes .btn.interruptor {
+  min-width: max(98px, 1.2 * var(--toque));
+  min-height: var(--toque);
+  padding: .2em;
+  font-size: var(--texto);
+}
+#capa.visible .panel-ajustes input[type="range"] { height: var(--toque); min-height: var(--toque); touch-action: pan-y; }
+#capa.visible .panel-ajustes #b-listo { min-height: var(--toque); min-width: max(200px, 2 * var(--toque)); font-size: var(--boton); }
+#capa.visible .panel-ajustes .opcion:has(.interruptor) { cursor: pointer; }
+#capa .carta-unica :is(.carta-indice,.carta-buscar,.carta-pie) { display: none; }
+#capa .carta-unica .carta-hojas { grid-template-columns: minmax(0, 1fr); }
+#capa .carta-unica .carta-derecha { grid-template-rows: minmax(0, 1fr); }
+#capa.visible .carta-libro :is(.btn,.carta-indice button,select) { min-height: var(--toque); font-size: var(--texto); }
+#capa.visible .carta-libro :is(.carta-paso-contenido > p,.carta-variante p,.carta-variante h4,.carta-local) { font-size: calc(var(--texto) * var(--lectura)); }
+#capa.visible .carta-libro :is(.carta-contador,.carta-indice h3) { font-size: var(--texto); }
+#capa.visible .carta-libro h3#carta-nombre { font-size: var(--titulo); }
+
+@media (orientation: landscape) {
+  #capa.visible .tienda-panel .pestanas-tienda { margin-top: calc(-1 * var(--toque)); }
+  #capa.visible .tienda-panel .cabecera-tienda { min-height: var(--toque); }
+}
+@media (orientation: landscape) and (max-height: 560px), (orientation: landscape) and (max-width: 950px) {
+  #capa.visible .panel.menu-titulo { padding-top: 45px; max-width: none; }
+  #capa.visible .menu-titulo .btn.sec { width: 46%; max-width: none; }
+  #capa.visible > .panel:is(.inicio,.cierre,.panel-recorrido,.tienda-panel,.panel-ajustes,.recetario) { width: 1580px; }
+  #capa.visible > .panel:is(.pausa,.confirmacion) { width: 1120px; }
+  #capa.visible .inicio .postal { height: 180px; background-size: 100% auto; }
+  #capa.visible .inicio .datos-dia { margin-block: 8px; }
+  #capa.visible .inicio .detalle-dia:has(.nuevo-menu,.estreno-local) {
+    display: grid;
+    grid-template-columns: 39% 1fr;
+    align-items: center;
+    column-gap: 22px;
+  }
+  #capa.visible .inicio .detalle-dia:has(.nuevo-menu,.estreno-local) > :not(.postal,.datos-dia,.estreno-local,.nuevo-menu) { grid-column: 2; }
+  #capa.visible .inicio .detalle-dia:has(.nuevo-menu,.estreno-local) > :is(.postal,.datos-dia,.estreno-local,.nuevo-menu) { grid-column: 1; }
+  #capa.visible .inicio .detalle-dia:has(.nuevo-menu,.estreno-local) > .postal { background-size: auto 304%; }
+  #capa.visible .inicio .detalle-dia:has(.nuevo-menu,.estreno-local) .chef { grid-row: 1 / span 2; }
+  #capa.visible .inicio .detalle-dia:has(.nuevo-menu,.estreno-local) .encargo-turno { grid-row: 3 / span 2; }
+  #capa.visible .cierre .chef-resultado { width: 145px; }
+  #capa.visible .cierre .tabla td { padding-block: .1em; }
+  #capa.visible .panel-recorrido .local-recorrido { font-size: var(--chico); }
+  #capa.visible .panel-recorrido .local-recorrido .paisaje { height: 78px; }
+  #capa.visible .panel-recorrido .ticket-turno { font-size: var(--chico); }
+  #capa.visible .tienda-panel .tienda { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  #capa.visible .panel-ajustes .ajustes-cabecera { min-height: 0; padding-block: 9px; }
+  #capa.visible .panel-ajustes .ajustes-cabecera img { width: 155px; }
+  #capa.visible .panel-ajustes .ajustes-contenido { grid-template-columns: minmax(0,.76fr) minmax(0,1.4fr); }
+  #capa.visible .panel-ajustes .juego .ajustes-controles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
+  #capa.visible .panel-ajustes .juego .opcion:has([data-op="lecturaTurno"]) { grid-column: 1/-1; }
+  #capa.visible .carta-libro .carta-paso-numero { font-size: 30px; width: 38px; height: 38px; }
+}
+
+@media (orientation: portrait) {
+  #capa.visible:has(.menu-titulo), #capa.visible:has(.panel-ajustes[data-contexto="portada"]) {
+    background-image: var(--cr-movil);
+    background-size: cover;
+    background-position: center 37%;
+  }
+  #capa.visible .panel.menu-titulo {
+    width: 100%;
+    padding: 0 0 max(6%, env(safe-area-inset-bottom) / var(--escala));
+    justify-content: end;
+  }
+  #capa.visible .menu-titulo .logo { position: absolute; width: 89%; top: 6%; max-height: 18%; }
+  #capa.visible .menu-titulo :is(#b-jugar,#b-seguir) { font-size: max(55px, 21px / var(--escala)); min-width: 65%; }
+  #capa.visible .menu-titulo .btn.sec { width: 44%; max-width: none; }
+  #capa.visible .panel.menu-titulo #b-nueva { font-size: max(28px, 15px / var(--escala)); }
+  #capa.visible .panel-recorrido .turnos-recorrido { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 14px; }
+  #capa.visible .panel-recorrido .ticket-turno:last-child { grid-column: span 2; }
+  #capa.visible .panel-recorrido .locales-recorrido { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  #capa.visible .panel-recorrido .paisaje { height: auto; aspect-ratio: 2.7; }
+  #capa.visible .cabecera-recorrido .record { margin-right: 0; }
+  #capa.visible .panel-recorrido .cabecera-recorrido { flex-wrap: wrap; gap: 6px 14px; }
+  #capa.visible .panel-recorrido .ticket-turno { padding-block: 15px; }
+  #capa.visible .tienda-panel .tienda { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #capa.visible .producto .comparacion-mejora { grid-template-columns: 1fr; }
+  #capa.visible .cierre .acciones-panel { display: grid; grid-template-columns: 1fr 1fr; }
+  #capa.visible .cierre .acciones-panel #b-seguir-dia:not(:nth-last-child(2)) { grid-column: 1/-1; }
+  #capa.visible .cierre .acciones-panel .btn { padding-inline: .38em; }
+  #capa.visible .cierre .balance-turno { display: block; }
+  #capa.visible .cierre .chef-resultado { display: none; }
+  #capa.visible .panel-ajustes .ajustes-cabecera { min-height: 0; padding-block: 13px; }
+  #capa.visible .panel-ajustes .ajustes-contenido { grid-template-columns: 1fr; }
+  #capa.visible .panel-ajustes .opcion { min-height: calc(var(--toque) + 28px); }
+}
+
+@media (orientation: landscape) and (max-height: 350px) {
+  #capa.visible .panel-recorrido .local-recorrido .paisaje { height: 50px; background-size: 100% 304%; }
+  #capa.visible .panel-recorrido .local-recorrido .medalla { width: 48px; }
+  #capa.visible .panel-recorrido .semana-recorrido { margin-block: 10px; }
+  #capa.visible .panel-recorrido .ticket-turno { padding-block: 6px; gap: 2px; }
+  #capa.visible .panel-recorrido .acciones-panel { padding-block: 6px 2px; margin-top: 4px; }
+  #capa.visible .tienda-panel .tienda { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #capa.visible .panel-ajustes .ajustes-cabecera { padding-block: 3px; }
+  #capa.visible .panel-ajustes .ajustes-cabecera img { display: none; }
+}
+
+@media (orientation: portrait) and (min-aspect-ratio: 3/5) {
+  #capa.visible .panel.menu-titulo { gap: 18px; padding-bottom: 3%; }
+  #capa.visible .menu-titulo .logo { top: 2%; width: 67%; max-height: 16.5%; }
+  #capa.visible .menu-titulo :is(#b-jugar,#b-seguir) { padding-block: .2em; min-height: var(--toque); }
+}
+@media (max-width: 540px) and (orientation: landscape) {
+  #capa.visible .panel-ajustes .juego .ajustes-controles { grid-template-columns: 1fr; }
+  #capa.visible .menu-titulo .btn.sec { padding-inline: .1em; font-size: calc(15px / var(--escala)); }
+}
+@media (min-width: 601px) and (orientation: portrait) {
+  #capa.visible .menu-titulo .acciones-panel { max-width: 750px; }
+  #capa.visible .menu-titulo .btn.sec { font-size: max(35px, 22px / var(--escala)); }
+  #capa.visible .menu-titulo #b-nueva { font-size: max(26px, 18px / var(--escala)); }
+}
+@media (max-width: 380px) and (orientation: portrait) {
+  #capa.visible .menu-titulo .btn.sec { width: 47%; padding-inline: .18em; }
+  #capa.visible .panel:not(.menu-titulo) .acciones-panel .btn { padding-inline: .38em; }
+  #capa.visible .panel-recorrido .turnos-recorrido,
+  #capa.visible .panel-recorrido .locales-recorrido { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  #capa.visible .panel-recorrido .ticket-turno:last-child { grid-column: 1/-1; }
+  #capa.visible .cabecera-recorrido .record { font-size: calc(var(--chico) * .96); }
+  #capa.visible .tienda-panel .tienda:has(.comparacion-mejora) { grid-template-columns: 1fr; }
+  #capa.visible .producto .comparacion-mejora { grid-template-columns: 1fr 1fr; }
+  #capa.visible .carta-libro .btn { padding-inline: .45em; }
 }
 
 </style>
@@ -3931,7 +4539,7 @@ function sentar(c) {
   if (c.tipo === 'apurado') pista('apurado', 'Apurado: espera menos y deja doble Propina.', 'cliente:' + i);
   if (c.tipo === 'importante') pista('importante', 'Importante: paga el doble.', 'cliente:' + i);
   if (c.tipo === 'tranquilo') pista('tranquilo', 'Tranquilo: espera mucho y deja poca Propina.', 'cliente:' + i);
-  if (c.tipo === 'critico') pista('critico', 'Crítico: atendelo rápido y la Propina vale más por 3 Días.', 'cliente:' + i, 5);
+  if (c.tipo === 'critico') pista('critico', 'Atendé rápido al crítico. Más Propina por 3 Días.', 'cliente:' + i, 5);
   if (c.familia) pista('familia', 'Familia: pide 3 cosas y se va junta.', 'cliente:' + i);
   if (esCombo(c)) pista('combo', 'Combo: dale también una Gaseosa y paga $' + CFG.combo + ' más.', 'cliente:' + i, 5);
   Son.tocar(c.tipo === 'critico' ? 'critico' : 'llega'); Fx.pulso('cliente:' + i, 'salta', '.persona'); sucio = true;
@@ -3953,7 +4561,7 @@ function llegaCliente(ticket) {
   // Mostrador lleno: desde que está la fila, espera en la puerta (su paciencia baja hasta la mitad mientras espera)
   if (puedeEsperar) {
     c.espera = 0; D.fila.push(c); Son.tocar('fila'); sucio = true;
-    pista('fila', 'Fila: esperan en la puerta. Se van a los ' + CFG.fila.espera + ' segundos.', 'fila', 5);
+    pista('fila', 'En la fila esperan ' + CFG.fila.espera + ' segundos.', 'fila', 5);
     return true;
   }
   if (c.tipo === 'critico') { D.criticoVino = false; S.criticoSemana = null; }
@@ -4073,7 +4681,7 @@ function entregar(ci, ii, desde, cosa) {
       S.vistos = S.vistos || {};
       S.vistos.primerPedido = 1;
       guardar();
-      pista('primerPedidoListo', '¡Listo! Arranca el reloj del Día.', 'hud');
+      pista('primerPedidoListo', '¡Listo! Arranca el reloj.', 'hud');
     }
     if (CFG.racha.some(([n]) => n === D.racha)) { Son.tocar('racha'); Fx.pulso('hud-racha', 'pop'); pista('racha', `Racha: ${D.racha} clientes seguidos. Propina ×${String(multRacha()).replace('.', ',')}.`, 'hud-racha'); }
     c.saliendo = 'feliz';
@@ -4221,7 +4829,7 @@ function agarrar(t) {
   D.respuesta = null;
   if (t === 'especial:0') return tomarPuesto(D.puesto);
   const [k, i] = t.split(':'), n = +i;
-  if (Array.isArray(D[k]) && D[k][n] && D[k][n].fuego) { pista('fuego-click', 'Agarrá el Matafuego y hacé clic en el fuego.', 'matafuego:0', 4); Son.tocar('no'); return null; }
+  if (Array.isArray(D[k]) && D[k][n] && D[k][n].fuego) { pista('fuego-click', 'Agarrá el Matafuego y tocá el fuego.', 'matafuego:0', 4); Son.tocar('no'); return null; }
   if (k === 'cajon') { const tipo = cajonDa(i); return tipo ? { tipo } : null; }
   if (k === 'matafuego') return { tipo: 'matafuego' };
   // Máquina de helado: el helado queda servido en la máquina hasta que lo agarrás (así también anda arrastrando con el dedo)
@@ -4290,7 +4898,7 @@ function ponerSucio(n) {
   if (!platoLibre(n)) n = D.platos.findIndex((d, j) => platoLibre(j));
   if (n < 0) { D.sucioPend = (D.sucioPend || 0) + 1; return; }
   D.sucios[n] = 'sucio'; sucio = true; Fx.pulso('plato:' + n, 'aplasta'); Son.tocar('soltar', 0.7);
-  pista('sucios', 'Plato sucio. Llevalo a la Pileta y hacé 2 clics.', 'plato:' + n, 5);
+  pista('sucios', 'Llevá el plato a la Pileta y tocala dos veces.', 'plato:' + n, 5);
 }
 
 // Devuelve true si se completó una acción con lo que tenés en la mano.
@@ -4717,7 +5325,7 @@ function miniCortar(s, t) {
     return true;
   };
   const m = {
-    id: 'cortar', verbo: '¡Cortá!',
+    id: 'cortar', verbo: 'Tocá cada línea',
     html: `<div class="mc-tabla">${img('tabla', 'mc-fondo')}${img(s.tipo === 'lechuga' ? 'lechuga_entera' : 'tomate_entero', 'mc-verdura mc-entera')}${img(s.tipo, 'mc-verdura mc-cortada')}${xs.map((x, i) => `<div class="mc-linea" id="mc-l${i}" style="left:${x}px"></div>`).join('')}</div>`,
     siguiente: () => { const i = hechas.indexOf(false); return i < 0 ? null : { x: xs[i], y: 180 }; },
     apretar: p => { const i = cerca(p); return i >= 0 && cortar(i); },
@@ -4831,7 +5439,7 @@ function paso(dt) {
     if (k === 'plancha' && tipo !== 'salchicha' && recetaActiva('punto') && ahora === 'cocida' && !s.bien && puntoDe(s.t) === 'bien') { s.bien = true; Fx.anillo(sel, '#7a4a28'); sucio = true; }
     if (ahora === 'quemada' && k !== 'gaseosa' && recetaActiva('fuego') && DBG.quema && luz) {
       s.qt = (s.qt || 0) + dt;
-      if (s.qt >= CFG.fuego.tras) { s.fuego = true; sucio = true; Son.tocar('fuego'); Fx.chispas(sel, 20, '#ff9800'); pista('fuego', 'Fuego. Agarrá el Matafuego y hacé ' + clicsFuego() + (clicsFuego() > 1 ? ' clics' : ' clic') + ' en el fuego.', 'matafuego:0', 5); }
+      if (s.qt >= CFG.fuego.tras) { s.fuego = true; sucio = true; Son.tocar('fuego'); Fx.chispas(sel, 20, '#ff9800'); pista('fuego', 'Usá el Matafuego. Tocá el fuego ' + (clicsFuego() > 1 ? clicsFuego() + ' veces.' : 'una vez.'), 'matafuego:0', 5); }
     }
   });
   avanzar(D.plancha, 'plancha', estadoPlancha);
@@ -4871,8 +5479,8 @@ function eventos() {
   }
   if (D.luzDesde != null) {
     const antes = D.luzDesde - D.t, dura = D.luzDesde + E.luzDura - D.t;
-    if (antes > 0 && antes <= E.luzAviso) { const s = Math.ceil(antes); if (D.luzCuenta !== s) { D.luzCuenta = s; Son.tocar('luzAviso'); } avisar(`Se corta la luz en ${s} s. Nada cocina sin luz.`); }
-    else if (!hayLuz()) { if (!D.luzCortada) { D.luzCortada = true; Son.tocar('luzCorte'); Son.callarLoops(); document.body.classList.add('sin-luz'); } avisar(`Sin luz: vuelve en ${Math.ceil(dura)} s`); }
+    if (antes > 0 && antes <= E.luzAviso) { const s = Math.ceil(antes); if (D.luzCuenta !== s) { D.luzCuenta = s; Son.tocar('luzAviso'); } avisar(`Se corta la luz en ${s} s. Se pausa la cocción.`); }
+    else if (!hayLuz()) { if (!D.luzCortada) { D.luzCortada = true; Son.tocar('luzCorte'); Son.callarLoops(); document.body.classList.add('sin-luz'); } avisar(`Vuelve la luz en ${Math.ceil(dura)} s`); }
     else if (D.luzCortada && !D.luzVolvio) { D.luzVolvio = true; Son.tocar('luzVuelve'); document.body.classList.remove('sin-luz'); avisar(''); }
   }
 }
@@ -5416,45 +6024,20 @@ function guiaGaseosa() {
   return ci && (D.generados === 1 || ci.c.pac < 0.85) ? P('cajon:vaso', 'Agarrá un vaso para la Gaseosa.') : null;
 }
 
-// ---------- Consejo: un globo corto que señala el próximo paso ----------
-// Informa, no es botón: placa plana, sin borde de botón, sin sombra y sin cursor (regla de Lutte e INVESTIGACION.md).
+// La guía siempre queda fuera de la zona de trabajo. El objeto se marca en su propia fila.
 let consejoTexto = '';
 function dibujarConsejo() {
   const el = $('#consejo');
-  let c = null;
-  if (modo === 'jugando' && D) {
-    c = pistaVigente();
-    if (!c) { const g = pasoGuia(); if (g) c = { texto: g.texto, ancla: g.ancla || g.t[0] }; }
-  }
-  if (!c || !c.texto) { el.style.display = 'none'; consejoTexto = ''; return; }
-  if (consejoTexto !== c.texto) { el.textContent = c.texto; consejoTexto = c.texto; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
-  el.style.display = 'block';
-  const a = c.ancla && (document.querySelector('[data-t="' + c.ancla + '"]') || document.getElementById(c.ancla));
-  const b = $('#escenario').getBoundingClientRect(), s = b.width / $('#escenario').offsetWidth;
-  let x = 990, y = 300, abajo = false;
-  if (a) {
-    const r = a.getBoundingClientRect();
-    x = (r.left - b.left + r.width / 2) / s;
-    const estacion = a.closest('#fila-estaciones .estacion');
-    const borde = estacion ? estacion.getBoundingClientRect().top : r.top;
-    const arriba = (borde - b.top) / s, piso = (r.bottom - b.top) / s;
-    if (arriba > 230) y = arriba - 18; else { y = piso + 18; abajo = true; }
-  }
-  const w = el.offsetWidth;
-  // Para los clientes, el globo va a la derecha de la tarjeta, así no tapa el pedido del cliente de abajo
-  if (a && c.ancla.startsWith('cliente')) {
-    const r = a.getBoundingClientRect();
-    el.classList.remove('abajo'); el.classList.add('derecha');
-    el.style.left = ((r.right - b.left) / s + 22) + 'px';
-    el.style.top = ((r.top - b.top + r.height / 2) / s - el.offsetHeight / 2) + 'px';
+  const c = modo === 'jugando' && D ? pistaVigente() || pasoGuia() : null;
+  if (!c?.texto) {
+    el.style.display = 'none';
+    consejoTexto = '';
     return;
   }
-  el.classList.remove('derecha');
-  const xi = Math.max(10, Math.min($('#escenario').offsetWidth - 10 - w, x - w / 2));
-  el.style.left = xi + 'px';
-  el.style.top = (abajo ? y : y - el.offsetHeight) + 'px';
-  el.classList.toggle('abajo', abajo);
-  el.style.setProperty('--flecha', (x - xi) + 'px');
+  if (consejoTexto !== c.texto) {
+    el.textContent = consejoTexto = c.texto;
+    el.style.display = 'block';
+  }
 }
 
 // ---------- Mano que señala ----------
@@ -5470,17 +6053,17 @@ function dibujarManoAyuda() {
       if (t) { a = document.querySelector(`[data-t="${t}"]`); if (a) break; }
     }
   }
-  if (!a) { el.style.display = 'none'; return; }
+  if (!a) { el.style.display = 'none'; return null; }
   const b = $('#escenario').getBoundingClientRect(), s = b.width / $('#escenario').offsetWidth, r = a.getBoundingClientRect();
   const cocina = $('#cocina').getBoundingClientRect();
   const oculto = a.closest('#cocina') && (r.top < cocina.top || r.bottom > cocina.bottom);
-  const destino = oculto ? $('#b-salto-cocina') : a;
-  const rect = destino?.getBoundingClientRect();
-  if (!rect?.width) { el.style.display = 'none'; return; }
+  // Si no se ve, se ilumina el salto correspondiente. La mano no tapa el botón ni sus vecinos.
+  if (oculto) { el.style.display = 'none'; return a; }
+  if (!r.width) { el.style.display = 'none'; return null; }
   el.style.display = 'block';
-  const borde = destino.closest('.estacion')?.getBoundingClientRect().top ?? rect.top;
-  el.style.left = ((rect.left - b.left + rect.width / 2) / s - el.offsetWidth / 2) + 'px';
-  el.style.top = (Math.max(0, (borde - b.top) / s - el.offsetHeight) - 6) + 'px';
+  el.style.left = ((r.left - b.left + r.width / 2) / s - el.offsetWidth / 2) + 'px';
+  el.style.top = Math.max(0, (r.top - b.top) / s - el.offsetHeight + 14) + 'px';
+  return null;
 }
 
 // ---------- Efectos visuales ----------
@@ -5498,19 +6081,23 @@ function dibujarMano() {
 function volar(desdeSel, haciaSel, cosa, alLlegar) {
   Fx.arco(desdeSel, haciaSel, htmlCosa(cosa.tipo === 'plato' || cosa.capas ? cosa : { tipo: cosa.tipo }, 'mini'), alLlegar);
 }
-function flotante(sel, texto) {
+// Los cobros usan las coordenadas reales de cada cliente, incluso al girar o desplazar la cocina.
+function flotante(sel, texto, color) {
   const el = document.querySelector(sel); if (!el) return;
-  const f = document.createElement('div'); f.className = 'flotante'; f.textContent = texto;
-  f.style.left = '150px'; f.style.top = (el.offsetTop + 40) + 'px';
-  $('#escenario').appendChild(f); setTimeout(() => f.remove(), 1000);
+  const escena = $('#escenario'), marco = escena.getBoundingClientRect();
+  const r = el.getBoundingClientRect(), k = escena.offsetWidth / marco.width;
+  const f = document.createElement('div');
+  f.className = 'flotante';
+  f.textContent = texto;
+  if (color) f.style.color = color;
+  f.setAttribute('aria-hidden', 'true');
+  escena.appendChild(f);
+  const x = (r.left + r.width / 2 - marco.left) * k - f.offsetWidth / 2;
+  f.style.left = Math.max(8, Math.min(x, escena.offsetWidth - f.offsetWidth - 8)) + 'px';
+  f.style.top = Math.max(6, (r.top - marco.top) * k + (color ? 4 : 50)) + 'px';
+  setTimeout(() => f.remove(), 1000);
 }
-// Texto flotante de otro color, un poco más arriba (Combo, Regalo, crítico)
-function flotanteEn(sel, texto, color) {
-  const el = document.querySelector(sel); if (!el) return;
-  const f = document.createElement('div'); f.className = 'flotante'; f.textContent = texto; f.style.color = color;
-  f.style.left = '120px'; f.style.top = el.offsetTop + 'px';
-  $('#escenario').appendChild(f); setTimeout(() => f.remove(), 1000);
-}
+const flotanteEn = flotante;
 
 // ---------- Pantallas ----------
 // Decodificar en tandas chicas mientras se muestra el menú y el Chef explica el turno.
@@ -5562,23 +6149,33 @@ function capa(html) {
 const chefHtml = (lineas, cara = 'normal') => lineas.length ? `<div class="chef">${img('chef_' + cara, 'chef-cara')}<div class="chef-dice">${lineas.map(l => `<p>${l}</p>`).join('')}</div></div>` : '';
 const clicPalabra = () => tactil ? 'Tocá' : 'Hacé clic';
 
+// Símbolos decorativos. Cada acción también tiene un nombre completo.
+function iconoMenu(nombre) {
+  const formas = {
+    jugar: '<path fill="currentColor" d="M7 4 20 12 7 20Z"/>',
+    mapa: '<path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3ZM9 3v15M15 6v15"/>',
+    ajustes: '<path d="M3 6h3m4 0h11M3 12h11m4 0h3M3 18h3m4 0h11"/><circle cx="8" cy="6" r="2.2"/><circle cx="16" cy="12" r="2.2"/><circle cx="8" cy="18" r="2.2"/>',
+    candado: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
+    tienda: '<path d="M3 10 5 4h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0Zm2 3v7h14v-7m-9 7v-4h4v4"/>',
+  };
+  return `<svg class="icono-menu" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${formas[nombre]}</svg>`;
+}
+
 function pantallaTitulo() {
   modo = 'titulo'; $('#hud').style.visibility = 'hidden';
   prepararArte(S.dia);
-  const hayPartida = S.dia > 1 || S.plata > 0, r = S.record || { dia: 1, plata: 0 };
+  const hayPartida = S.dia > 1 || S.plata > 0;
   capa(`<div class="panel menu-titulo">
     <div class="brillos" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <img class="logo" src="${__arte('logo')}" alt="Cocina Rápida" draggable="false">
-    ${hayPartida ? `<button class="btn" id="b-seguir">Seguir · Día ${S.dia}</button>`
-                 : `<button class="btn" id="b-jugar">JUGAR</button>`}
-    <div class="acciones-panel"><button class="btn sec" id="b-recorrido">Recorrido</button><button class="btn sec" id="b-opciones">Opciones</button></div>
-    ${hayPartida ? '<button class="btn texto-btn" id="b-nueva">Partida nueva</button>' : ''}
-    ${r.dia > 1 ? `<p class="sutil record">Récord del día · $${r.plata}</p>` : ''}</div>`);
+    <button class="btn" id="${hayPartida ? 'b-seguir' : 'b-jugar'}">${iconoMenu('jugar')}${hayPartida ? `Seguir · Día ${S.dia}` : 'JUGAR'}</button>
+    <div class="acciones-panel"><button class="btn sec" id="b-recorrido">${iconoMenu('mapa')}Recorrido</button><button class="btn sec" id="b-opciones">${iconoMenu('ajustes')}Opciones</button></div>
+    ${hayPartida ? '<button class="btn texto-btn" id="b-nueva">Partida nueva</button>' : ''}</div>`);
   const ir = () => { Son.iniciar(); prepararDia(); };
   $('#b-jugar')?.addEventListener('click', ir);
   $('#b-seguir')?.addEventListener('click', ir);
   $('#b-recorrido').onclick = () => { Son.iniciar(); pantallaRecorrido(); };
-  $('#b-nueva')?.addEventListener('click', () => confirmarOperacion('¿Empezar de nuevo?', 'Vas a reemplazar tus días, estrellas, mejoras y plata de esta partida.', 'Empezar de nuevo', () => {
+  $('#b-nueva')?.addEventListener('click', () => confirmarOperacion('¿Empezar de nuevo?', 'Perdés los días, las estrellas, las mejoras y la plata de esta partida.', 'Empezar de nuevo', () => {
     S = nuevaPartida(); guardar(); ir();
   }, pantallaTitulo));
   $('#b-opciones').onclick = () => { Son.iniciar(); pantallaOpciones(pantallaTitulo); };
@@ -5594,9 +6191,9 @@ function confirmarOperacion(titulo, texto, aceptar, accion, volver) {
 // Qué dice el Chef al empezar el Día: la novedad primero; si no hay, la fiesta, el lugar nuevo, el evento o una línea suelta.
 function lineasChef() {
   const d = S.dia, nov = NOVEDADES.find(n => n.desde === d), rec = MENU.find(m => m.desde === d), lug = lugarDe(d), l = [];
-  if (D.primerPedidoGuiado) l.push('Armá la primera hamburguesa con la guía. El reloj empieza cuando la entregás.');
+  if (D.primerPedidoGuiado) l.push('Seguí la guía. El reloj arranca cuando entregás la primera hamburguesa.');
   else if (d === 1) l.push('Hoy abrimos el Carrito. Prepará las hamburguesas como te las piden.');
-  else if (rec) l.push(`Hoy estrenamos ${{ helado: 'el helado', papas: 'las papas fritas', pizza: 'la pizza', pancho: 'el pancho', licuado: 'el licuado' }[rec.id]}. Te muestro cómo se hace.`);
+  else if (rec) l.push('Te muestro cómo se prepara.');
   else if (esFestival(d)) l.push('Serví con la estrella encendida para ganar $2 extra. Si se apaga, igual podés entregar.');
   else if (nov) l.push(nov.chef);
   else if (D.puesto && D.puesto.receta.desde === d) l.push(D.puesto.receta.consejo);
@@ -5604,7 +6201,6 @@ function lineasChef() {
   else if (D.fiesta) l.push('¡Día de fiesta! Viene mucha gente y la Meta es más alta. Si llegás, cobrás el Sueldo.');
   else if (D.evento) l.push(NOVEDADES.find(n => n.id === D.evento).chef);
   else if (D.critico) l.push(NOVEDADES.find(n => n.id === 'critico').chef);
-  else l.push(elegir(['Los clientes ya están en la puerta. ¡A cocinar!', 'Hoy sale todo bien, vas a ver.', 'Prendé la Plancha, que arrancamos.', 'Si te trabás, mirá el globo de cada cliente.']));
   if (D.servicioEspecial && (rec || nov)) l.push(D.servicioEspecial.plan.descripcion);
   if (d > 1 && d % CFG.semana === 1) l.push(`¡Nos mudamos ${aLugar(lug)}! Hoy viene menos gente para que te acomodes.`);
   if (D.regalo) l.push('¡Volviste! Tu primera Propina de hoy vale el doble.');
@@ -5622,6 +6218,7 @@ function prepararDia() {
   const estreno = D.puesto?.receta.desde === S.dia && D.puesto.receta;
   const nombre = D.servicioEspecial?.plan.nombre || (esFestival(S.dia) ? 'Festival de ' + D.puesto.receta.nombre : nombreLocal(lugarDe(S.dia)));
   capa(`<div class="panel inicio">
+    <div class="detalle-dia">
     <div class="postal paisaje"><h2>${nombre}</h2></div>
     <p class="datos-dia">${repeticion ? 'Repetición · ' : ''}Día ${S.dia}${D.fiesta ? ' · Fiesta' : ''} · Meta $${CFG.meta(S.dia)}</p>
     ${repeticion ? '<p class="sutil reglas-repeticion">Mejorá tu récord y buscá estrellas o encargos que te falten.</p>' : ''}
@@ -5630,7 +6227,8 @@ function prepararDia() {
     ${(estreno && !novedad) || esFestival(S.dia) ? `<div class="estreno-local">${img(D.puesto.receta.ingrediente)}<span>›</span>${img('equipo_'+D.puesto.receta.id)}<span>›</span>${img(D.puesto.receta.id)}<b>${D.puesto.receta.nombre}</b></div>` : ''}
     ${chefHtml(lineasChef(), D.fiesta || S.dia % CFG.semana === 1 ? 'feliz' : 'normal')}
     ${encargo ? `<div class="encargo-turno">${img('libreta')}<span><strong>Encargo · +$${encargo.premio}</strong><br>${encargo.texto}</span></div>` : ''}
-    <button id="b-empezar-turno" class="btn">${S.dia === 1 && !repeticion ? 'Abrir la cocina' : 'Empezar turno'}</button></div>`);
+    </div>
+    <button id="b-empezar-turno" class="btn">${iconoMenu('jugar')}${S.dia === 1 && !repeticion ? 'Abrir la cocina' : 'Empezar turno'}</button></div>`);
   $('#b-empezar-turno').onclick = empezarDia;
   sucio = true;
 }
@@ -5651,10 +6249,10 @@ function pausar() {
 
 function mostrarPausa() {
   modo = 'pausa';
-  capa(`<div class="panel"><h2>Pausa</h2>
+  capa(`<div class="panel pausa"><h2>Pausa · Día ${S.dia}</h2>
     ${D.servicioEspecial ? `<div class="encargo-turno"><span><strong>${D.servicioEspecial.plan.nombre}</strong><br>${D.servicioEspecial.plan.descripcion}<br>${progresoEspecial()}</span></div>` : ''}
     ${D.puesto && !D.servicioEspecial ? `<div class="estreno-local">${img(D.puesto.receta.id)}<b>${D.puesto.receta.nombre}</b>${S.dia > D.puesto.receta.desde ? `<span>+</span>${img(D.puesto.receta.extra)}<b>+$3</b>` : ''}</div>` : ''}
-    <button class="btn" id="b-volver">Seguir</button>
+    <button class="btn" id="b-volver">${iconoMenu('jugar')}Seguir</button>
     <div class="acciones-pausa">
       <button class="btn sec" id="b-opciones">Opciones</button>
       <button class="btn sec" id="b-libro-pausa">Recetario</button>
@@ -5663,8 +6261,8 @@ function mostrarPausa() {
     </div></div>`);
   $('#b-volver').onclick = volverDePausa;
   $('#b-opciones').onclick = () => pantallaOpciones(mostrarPausa);
-  $('#b-reiniciar').onclick = () => confirmarOperacion('¿Reiniciar turno?', 'El turno empieza desde la apertura.', 'Reiniciar turno', prepararDia, mostrarPausa);
-  $('#b-salir-turno').onclick = () => confirmarOperacion('¿Salir del turno?', 'Tu partida conserva lo que ganaste en los turnos que ya cerraste.', 'Salir al menú', salirAlTitulo, mostrarPausa);
+  $('#b-reiniciar').onclick = () => confirmarOperacion('¿Reiniciar turno?', 'Perdés el avance de este turno.', 'Reiniciar', prepararDia, mostrarPausa);
+  $('#b-salir-turno').onclick = () => confirmarOperacion('¿Salir del turno?', 'Conservás lo que ganaste en los turnos anteriores.', 'Salir al menú', salirAlTitulo, mostrarPausa);
 }
 // Al volver de la Pausa: 3, 2, 1 y recién ahí sigue el reloj
 let cuentaId = 0;
@@ -5686,8 +6284,8 @@ function volverDePausa() {
 // Opciones: filas "nombre + SÍ / NO" (interruptores grandes en vez de deslizadores, ver INVESTIGACION.md). Se guardan al tocar.
 const OPCIONES = [
   { k: 'sinApuro', nombre: 'Sin apuro', info: 'Los clientes no se van y tenés 1 minuto más por Día.' },
-  { k: 'ritmoSuave', nombre: 'Velocidad reducida', info: 'La cocina funciona al 75 % de velocidad.' },
-  { k: 'lecturaTurno', nombre: 'Avisos para lector de pantalla', info: 'Anuncia clientes y cocciones. Presioná I para consultar el turno.' },
+  { k: 'ritmoSuave', nombre: 'Velocidad reducida', info: 'Jugá al 75 % de velocidad.' },
+  { k: 'lecturaTurno', nombre: 'Avisos para lector de pantalla', info: 'Anuncia clientes y cocciones. Con I consultás el turno.' },
   { k: 'musica', nombre: 'Música' },
   { k: 'sonidos', nombre: 'Sonidos' },
   { k: 'letraGrande', nombre: 'Letra grande' },
@@ -5709,7 +6307,7 @@ function aplicarOpciones() {
 }
 function pantallaOpciones(volver) {
   const antes = modo; modo = 'opciones';
-  const fila = o => `<div class="opcion"><div><b>${o.nombre}</b>${o.info ? `<span>${o.info}</span>` : ''}</div><button class="btn interruptor${leerOpcion(o.k) ? ' on' : ''}" data-op="${o.k}">${leerOpcion(o.k) ? 'SÍ' : 'NO'}</button></div>`;
+  const fila = o => `<div class="opcion"><div><b>${o.nombre}</b>${o.info ? `<span id="ayuda-${o.k}">${o.info}</span>` : ''}</div><button class="btn interruptor${leerOpcion(o.k) ? ' on' : ''}" data-op="${o.k}"${o.info ? ` aria-describedby="ayuda-${o.k}"` : ''}>${leerOpcion(o.k) ? 'SÍ' : 'NO'}</button></div>`;
   const corte = (S.cortesLogrados || 0) >= cortesParaDominar
     ? [{ k: 'corteDetallado', nombre: 'Minijuego de corte', info: 'Volvé a cortar por líneas para buscar Propina extra.' }]
     : [];
@@ -5775,10 +6373,11 @@ function terminarDia() {
   else if (!repetido && D.criticoOk === false) chef.push('El crítico vuelve la próxima semana.');
   if (ofrecer) chef.push('Si querés, probá Sin apuro: los clientes no se van y tenés 1 minuto más.');
   const siguienteEstrella = u[nE];
-  const estado = !ok ? `Faltaron $${meta - total} para la Meta` : nE === 3 ? 'Tres estrellas' : `Meta cumplida · A $${siguienteEstrella - total} de la próxima estrella`;
+  const estado = !ok ? `A $${meta - total} de la Meta` : nE === 3 ? '¡Tres estrellas!' : `Meta cumplida · A $${siguienteEstrella - total} de la próxima estrella`;
   const medallaNueva = !repetido && ok && esFiesta(dia) && semanaDe(dia) < LUGARES.length;
   const coleccionCompleta = medallaNueva && dia === CFG.semana * LUGARES.length;
   capa(`<div class="panel cierre">
+    <div class="detalle-cierre" tabindex="0" role="region" aria-label="Resultados del turno">
     ${medallaNueva ? `<div class="premio-local">${medallaLocal(lugarDe(dia))}
       <div><h2>${coleccionCompleta ? '¡Ganaste las seis medallas!' : '¡Ganaste una medalla!'}</h2>
       <p>${nombreLocal(lugarDe(dia))} · Día ${dia} cerrado</p></div></div>`
@@ -5787,17 +6386,17 @@ function terminarDia() {
     <div class="valoracion">
     ${img(ok ? 'chef_feliz' : 'chef_sorprendido', 'chef-resultado')}
     <p class="estado-cierre ${ok ? 'meta-cumplida' : ''}">${estado}${mejorTurno && marcaAnterior ? ' · Nuevo récord del día' : ''}</p>
-    <div class="estrellas-cierre">${u.map((v, k) => `<div style="animation-delay:${0.25 + k * 0.3}s" class="${k < nE ? 'gana' : ''}">${img(k < nE ? 'estrella_llena' : 'estrella_vacia')}<span>$${v}</span></div>`).join('')}</div>
+    <div class="estrellas-cierre" role="img" aria-label="${nE} de 3 estrellas. Metas de ${u.join(', ')} pesos">${u.map((v, k) => `<div style="animation-delay:${0.25 + k * 0.3}s" class="${k < nE ? 'gana' : ''}">${img(k < nE ? 'estrella_llena' : 'estrella_vacia')}<span>$${v}</span></div>`).join('')}</div>
     </div>
     <table class="tabla">
       <tr><td>Clientes atendidos</td><td>${D.atendidos}</td></tr>
-      <tr><td>Se fueron sin comer</td><td>${D.perdidos}</td></tr>
+      ${D.perdidos ? `<tr><td>Se fueron sin comer</td><td>${D.perdidos}</td></tr>` : ''}
       <tr><td>Ventas</td><td>$${D.ventas - D.bonoFresco - D.bonoCasa - (D.bonoEspecial || 0)}</td></tr>
       ${D.bonoFresco || D.bonoCasa ? `<tr class="extra"><td>${[D.bonoFresco && '★ ×' + D.frescos, D.bonoCasa && 'De la casa ×' + D.deLaCasa].filter(Boolean).join(' · ')}</td><td>$${D.bonoFresco+D.bonoCasa}</td></tr>` : ''}
-      ${D.servicioEspecial ? `<tr class="extra"><td>${D.servicioEspecial.plan.etiqueta} · ${D.servicioEspecial.logros}</td><td>$${D.bonoEspecial}</td></tr>` : ''}
+      ${D.servicioEspecial && D.bonoEspecial ? `<tr class="extra"><td>${D.servicioEspecial.plan.etiqueta} · ${D.servicioEspecial.logros}</td><td>$${D.bonoEspecial}</td></tr>` : ''}
       <tr><td>Propinas</td><td>$${D.propinas}</td></tr>
       ${D.combos ? `<tr><td>Combos</td><td>${D.combos}</td></tr>` : ''}
-      <tr><td>Mejor racha</td><td>${D.mejorRacha}</td></tr>
+      ${D.mejorRacha ? `<tr><td>Mejor racha</td><td>${D.mejorRacha}</td></tr>` : ''}
       <tr class="total"><td>Total del día</td><td>$${total}</td></tr>
       ${premio ? `<tr class="extra"><td>Premio por estrellas nuevas</td><td>+$${premio}</td></tr>` : ''}
       ${sueldo ? `<tr class="extra"><td>Sueldo de la Semana</td><td>+$${sueldo}</td></tr>` : ''}
@@ -5809,6 +6408,7 @@ function terminarDia() {
     ${chefHtml(chef, ok ? 'feliz' : 'normal')}
     ${manana ? `<p class="manana">${manana}</p>` : ''}
     ${ofrecer ? '<button class="btn sec" id="b-sinapuro">Probar Sin apuro</button>' : ''}
+    </div>
     <div class="acciones-panel"><button class="btn" id="b-seguir-dia">${repetido ? 'Volver al recorrido' : ok ? `Seguir · Día ${S.dia}` : `Reintentar Día ${dia}`}</button>
     <button class="btn sec" id="b-tienda-cierre">Tienda</button>${repetido ? '' : '<button class="btn sec" id="b-recorrido-cierre">Recorrido</button>'}</div></div>`);
   Son.callarLoops(); Son.stinger(ok ? 'finOk' : 'finNo');
@@ -5883,18 +6483,19 @@ function pantallaTienda(pest, enfocar) {
     const antes = estadoMejora(p, actual), despues = prox ? estadoMejora(p, actual + 1) : '';
     const comparacion = `<dl class="comparacion-mejora"><div><dt>Ahora</dt><dd>${antes}</dd></div>${prox ? `<div><dt>Con la mejora</dt><dd>${despues}</dd></div>` : ''}</dl>`;
     return `<div class="producto${lleno ? ' comprado' : ''}" data-ficha="${p.id}" role="group" tabindex="-1" aria-label="${p.nombre}"><div class="ico">${img(p.ico)}</div><b>${p.nombre}</b>${pips(p)}${comparacion}<span class="contexto-mejora">${contextoMejora[p.id]}</span>
-      ${lleno ? '<button class="btn" disabled>Completo</button>' : `<button class="btn" aria-describedby="comp-${p.id}" data-comprar="${p.id}" ${S.plata < prox.precio ? 'disabled' : ''}>${actual ? 'Subir' : 'Comprar'} $${prox.precio}</button><span class="solo-lector" id="comp-${p.id}">${p.nombre}. Ahora ${antes}. Con la mejora ${despues}.</span>`}</div>`;
+      ${lleno ? '<strong class="nivel-completo">✓ Completo</strong>' : `<button class="btn" aria-describedby="comp-${p.id}" data-comprar="${p.id}" ${S.plata < prox.precio ? 'disabled' : ''}>${actual ? 'Subir' : 'Comprar'} $${prox.precio}</button><span class="solo-lector" id="comp-${p.id}">${p.nombre}. Ahora ${antes}. Con la mejora ${despues}.</span>`}</div>`;
   }).join('');
   const decos = DECO.map(x => {
     const ya = decoComprada(x.id), puesta = (S.deco || {})[x.grupo] === x.id;
     const ico = x.color ? `<i class="muestra" style="background:${x.color}"></i>` : img(x.ico);
-    return `<div class="producto${puesta ? ' puesta' : ''}" data-ficha="${x.id}" role="group" tabindex="-1" aria-label="${x.nombre}"><div class="ico">${ico}</div><b>${x.nombre}</b><span>Solo cambia cómo se ve el local.</span>
+    return `<div class="producto${puesta ? ' puesta' : ''}" data-ficha="${x.id}" role="group" tabindex="-1" aria-label="${x.nombre}"><div class="ico">${ico}</div><b id="deco-titulo-${x.id}">${x.nombre}</b>
       ${!ya ? `<button class="btn" data-deco="${x.id}" ${S.plata < x.precio ? 'disabled' : ''}>Comprar $${x.precio}</button>` : `<button class="btn sec" data-poner="${x.id}">${puesta ? 'Sacar' : 'Poner'}</button>`}</div>`;
   }).join('');
-  capa(`<div class="panel tienda-panel"><h2>Tienda</h2><p class="grande">Tenés $${S.plata}</p>
+  capa(`<div class="panel tienda-panel"><header class="cabecera-tienda"><h2>${iconoMenu('tienda')}Tienda</h2><p class="ahorros-recorrido"><span class="solo-lector">Tenés</span>${img('ico_plata')} $${S.plata}</p></header>
     <div class="pestanas-tienda" role="group" aria-label="Secciones de Tienda"><button class="btn ${pestanaTienda === 'mejoras' ? '' : 'sec'}" id="t-mejoras" aria-pressed="${pestanaTienda === 'mejoras'}">Mejoras</button><button class="btn ${pestanaTienda === 'deco' ? '' : 'sec'}" id="t-deco" aria-pressed="${pestanaTienda === 'deco'}">Decoración</button></div>
-    <div class="tienda">${pestanaTienda === 'mejoras' ? mejoras : decos}</div>
-    <div class="acciones-panel"><button class="btn" id="b-dia">Seguir · Día ${S.dia}</button><button class="btn sec" id="b-tienda-recorrido">Recorrido</button></div></div>`);
+    <div class="tienda" tabindex="0" role="region" aria-label="${pestanaTienda === 'mejoras' ? 'Mejoras' : 'Decoración'}">${pestanaTienda === 'mejoras' ? mejoras : decos}</div>
+    <div class="acciones-panel"><button class="btn" id="b-dia">Seguir · Día ${S.dia}</button><button class="btn sec" id="b-tienda-recorrido">${iconoMenu('mapa')}Recorrido</button></div></div>`);
+  document.querySelectorAll('[data-deco], [data-poner]').forEach(b => b.setAttribute('aria-describedby', 'deco-titulo-' + (b.dataset.deco || b.dataset.poner)));
   const festejar = b => { const r = b.closest('.producto'); return r && r.getBoundingClientRect(); };
   const brillo = rc => { if (!rc) return; const o = document.createElement('div'); o.style.cssText = `position:fixed;left:${rc.left}px;top:${rc.top}px;width:${rc.width}px;height:${rc.height}px;pointer-events:none`; document.body.appendChild(o); Fx.estrellitas(o, 10); Fx.confeti(o, 24); setTimeout(() => o.remove(), 50); };
   document.querySelectorAll('[data-comprar]').forEach(b => b.onclick = () => {
@@ -6018,11 +6619,13 @@ function ajustar() {
   const vistaAlto = document.documentElement?.clientHeight || innerHeight;
   const vertical = typeof matchMedia === 'function' && matchMedia('(max-width: 900px) and (orientation: portrait)').matches;
   const ancho = vertical ? vistaAncho : Math.max(1, vistaAncho - DBG.margen);
-  const anchoEscena = escena.offsetWidth || 1600;
-  const altoEscena = vertical ? Math.max(1480, Math.floor(vistaAlto * anchoEscena / ancho)) : 900;
+  const anchoEscena = vertical ? escena.offsetWidth : 1600;
+  const altoEscena = vertical ? Math.floor(vistaAlto * anchoEscena / ancho) : 900;
   escena.style.height = vertical ? altoEscena + 'px' : '';
   escala = vertical ? ancho / anchoEscena : Math.min(ancho / anchoEscena, vistaAlto / altoEscena);
+  escena.style.setProperty?.('--escala', String(escala));
   escena.style.setProperty?.('--alto-vista', Math.floor(vistaAlto / escala) + 'px');
+  escena.style.setProperty?.('--ancho-vista', Math.floor(ancho / escala) + 'px');
   escena.style.left = ancho / 2 + 'px';
   escena.style.top = vertical ? '0px' : '50%';
   const posicion = vertical ? 'translateX(-50%)' : 'translate(-50%, -50%)';
@@ -6042,6 +6645,7 @@ document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if (modo === 'pausa') volverDePausa();
   else if (modo === 'opciones') $('#b-listo')?.click();
+  else if (modo === 'tienda') $('#b-tienda-recorrido')?.click();
   else if (modo === 'recorrido') $('#b-salir-recorrido')?.click();
   else if (modo === 'confirmacion') $('#b-cancelar-operacion')?.click();
   else pausar();
@@ -6637,7 +7241,6 @@ if (location.search.includes("auditoria")) __activarAuditoria();
 (() => {
   'use strict';
   const escena=document.querySelector('#escenario'),hud=document.querySelector('#hud'),capaEl=document.querySelector('#capa');
-  const mobil=()=>matchMedia('(max-width: 900px) and (orientation: portrait)').matches;
   let puntero=null,manoAlPulsar=null,ultimoFoco=null,panelPrevio=null,miniPrevio=null,relojPintado='',barraT=0,consejoT=0,ayudaT=0;
   let entradaTeclado=false, diaNarrado=null, ultimaLectura=0, avisosPrevios=new Map();
   const nombres={pan:'pan',carne_cruda:'carne cruda',carne:'carne cocida',carne_quemada:'carne quemada',lechuga_entera:'lechuga entera',tomate_entero:'tomate entero',lechuga:'lechuga',tomate:'tomate',queso:'queso',masa:'masa',salsa:'salsa',pepperoni:'pepperoni',papas_crudas:'papas crudas',papas:'Papas fritas',papas_quemadas:'papas quemadas',cucurucho:'cucurucho',helado:'Helado',pan_pancho:'pan de pancho',salchicha_cruda:'salchicha cruda',salchicha:'salchicha cocida',salchicha_quemada:'salchicha quemada',frutilla:'frutilla',licuado:'Licuado',vaso:'vaso',gaseosa:'Gaseosa',gaseosa_rebalsada:'Gaseosa rebalsada',plato_sucio:'plato sucio',matafuego:'Matafuego'};
@@ -6703,8 +7306,8 @@ if (location.search.includes("auditoria")) __activarAuditoria();
       const t=el.dataset.t;if(t==='fila')return;
       const inactivo = t.startsWith('cliente:') && (!D.clientes[Number(t.split(':')[1])] || D.clientes[Number(t.split(':')[1])].saliendo);
       el.tabIndex=capaEl.classList.contains('visible')||inactivo?-1:0;el.setAttribute('role','button');
-      if (inactivo) el.setAttribute('aria-disabled','true');
-      else el.removeAttribute('aria-disabled');
+      if (inactivo) { el.setAttribute('aria-disabled','true'); el.setAttribute('aria-hidden','true'); }
+      else { el.removeAttribute('aria-disabled'); el.removeAttribute('aria-hidden'); }
       let txt=label(t);
       if(t.startsWith('cajon:')) {
         const quita = typeof puedeQuitarExtra === 'function' && puedeQuitarExtra(mano, t.slice(6));
@@ -6744,6 +7347,8 @@ if (location.search.includes("auditoria")) __activarAuditoria();
     }
     const alerta = document.querySelector('#aviso').textContent;
     if (alerta) avisos.set('evento', alerta);
+    const consejo=document.querySelector('#consejo');
+    if (!alerta && consejo.style.display==='block') avisos.set('guia',consejo.textContent);
     return avisos;
   }
 
@@ -6769,22 +7374,52 @@ if (location.search.includes("auditoria")) __activarAuditoria();
   salto.id = 'b-salto-cocina'; salto.className = 'btn'; salto.hidden = true;
   salto.setAttribute('aria-controls','cocina');
   hud.appendChild(salto);
+  let siguienteZona = 0;
+  // Al deslizar a mano también puede quedar la indicación en el medio de las dos zonas.
   function actualizarSalto() {
     const maximo = cocina.scrollHeight - cocina.clientHeight;
-    salto.hidden = !mobil() || maximo < 8;
-    const nombre = cocina.scrollTop > maximo / 2 ? '↑ Mesada' : '↓ Estaciones';
+    salto.hidden = maximo < 12 || getComputedStyle(cocina).overflowY !== 'auto';
+    if (salto.hidden) return;
+    const guia = cocina.querySelector('.guia[data-t], [data-pista-mano]')?.getBoundingClientRect();
+    const zona = cocina.getBoundingClientRect();
+    const arriba = guia && guia.top < zona.top - 1;
+    const abajo = guia && guia.bottom > zona.bottom + 1;
+    const subir = arriba || (!abajo && cocina.scrollTop > maximo / 2);
+    siguienteZona = subir ? 0 : maximo;
+    if (arriba || abajo) {
+      const desplazado = (siguienteZona - cocina.scrollTop) * escala;
+      if (guia.top - desplazado < zona.top || guia.bottom - desplazado > zona.bottom) {
+        siguienteZona = cocina.scrollTop + (guia.top + guia.bottom - zona.top - zona.bottom) / (2 * escala);
+      }
+    }
+    salto.classList.toggle('orientar', !!(arriba || abajo));
+    const nombre = subir ? '↑ Mesada' : '↓ Estaciones';
     if (salto.textContent !== nombre) salto.textContent = nombre;
   }
   salto.onclick = () => {
-    const maximo = cocina.scrollHeight - cocina.clientHeight;
-    cocina.scrollTop = cocina.scrollTop > maximo / 2 ? 0 : maximo;
+    cocina.scrollTop = siguienteZona;
     actualizarSalto();
   };
   cocina.addEventListener('scroll',actualizarSalto,{passive:true});
   addEventListener('resize',actualizarSalto);
+  new ResizeObserver(actualizarSalto).observe(cocina);
+  // En dos toques la selección tiene un espacio fijo al lado del aviso. En arrastre sigue al dedo.
+  const objeto = document.querySelector('#mano');
+  function apoyarSeleccion() {
+    if (!mano) return;
+    const r = cocina.getBoundingClientRect();
+    objeto.classList.add('en-mesa');
+    objeto.style.left = (r.left + 55 * escala) + 'px';
+    objeto.style.top = (r.top - (document.body.classList.contains('cocina-vertical') ? 58 : 43) * escala) + 'px';
+  }
+  addEventListener('resize', () => { if (objeto.classList.contains('en-mesa')) apoyarSeleccion(); });
   const dibujarOriginal=dibujarCocina;
   dibujarCocina=function(){
     const foco=document.activeElement?.dataset?.t;
+    if (escena.dataset.turno !== String(S.dia) || modo === 'inicioDia') cocina.scrollTop=0;
+    escena.dataset.turno=String(S.dia);
+    escena.classList.toggle('pocos-clientes',S.dia <= 2);
+    if(!mano && objeto.hasChildNodes()) dibujarMano();
     dibujarOriginal();etiquetar();actualizarSalto();barraT=0;consejoT=0;ayudaT=0;
     if(foco){const nuevo=escena.querySelector(`[data-t="${foco}"]`);nuevo?.focus({preventScroll:true});}
   };
@@ -6820,7 +7455,17 @@ if (location.search.includes("auditoria")) __activarAuditoria();
     ultimaRespuesta=D?.respuesta;consejoT=t;consejoOriginal();
   };
   const ayudaOriginal=dibujarManoAyuda;
-  dibujarManoAyuda=function(){const t=performance.now();if(t-ayudaT<100)return;ayudaT=t;ayudaOriginal();};
+  dibujarManoAyuda=function(){
+    const t=performance.now();if(t-ayudaT<100)return;
+    ayudaT=t;
+    const anterior=cocina.querySelector('[data-pista-mano]');
+    const actual=ayudaOriginal();
+    if(anterior!==actual) {
+      anterior?.removeAttribute('data-pista-mano');
+      actual?.setAttribute('data-pista-mano','');
+      if(anterior||actual)actualizarSalto();
+    }
+  };
 
   const segundos=document.createElement('span');segundos.className='reloj-segundos';segundos.setAttribute('aria-label','Tiempo restante');document.querySelector('#hud .tiempo').appendChild(segundos);
   const libro=document.createElement('button');libro.id='b-recetario';libro.className='hud-aux aux';libro.setAttribute('aria-label','Recetario');libro.title='Recetario (R)';libro.innerHTML='<img src="' + __arte('libreta') + '" alt="">';hud.insertBefore(libro,document.querySelector('#b-pausa'));
@@ -6871,12 +7516,36 @@ if (location.search.includes("auditoria")) __activarAuditoria();
     puntero=e.pointerId;manoAlPulsar=mano;alApretar(e);
     if(modo==='jugando'&&e.target.closest?.('[data-t]')){try{document.documentElement.setPointerCapture(e.pointerId);}catch(_){} }
   });
-  document.addEventListener('pointermove',e=>{if(puntero===null||e.pointerId===puntero)alMover(e);});
-  document.addEventListener('pointerup',e=>{if(e.pointerId!==puntero)return;puntero=null;manoAlPulsar=null;alSoltar(e);try{document.documentElement.releasePointerCapture(e.pointerId);}catch(_){} });
+  // Arrastrar hasta el borde mueve la cocina sin soltar el ingrediente.
+  let direccion=0, cuadro=0, anterior=0;
+  function desplazar(ahora){
+    cuadro=0;
+    if(!direccion||puntero===null||!apretado?.arrastra||!mano||modo!=='jugando')return;
+    cocina.scrollTop+=direccion*Math.min(32,ahora-anterior)*.85;
+    anterior=ahora;
+    cuadro=requestAnimationFrame(desplazar);
+  }
+  document.addEventListener('pointermove',e=>{
+    if((puntero!==null&&e.pointerId!==puntero)||(puntero===null&&e.pointerType==='touch'))return;
+    if(mano)objeto.classList.remove('en-mesa');
+    alMover(e);
+    if(!apretado?.arrastra||salto.hidden||!mano)return;
+    const r=cocina.getBoundingClientRect();
+    direccion=e.clientX<r.left||e.clientX>r.right||e.clientY<r.top-8 ? 0 :
+      e.clientY>r.bottom-18 ? 1 : e.clientY<r.top+18 ? -1 : 0;
+    if(direccion&&!cuadro){anterior=performance.now();cuadro=requestAnimationFrame(desplazar);}
+  });
+  document.addEventListener('pointerup',e=>{
+    if(e.pointerId!==puntero)return;
+    puntero=null;manoAlPulsar=null;direccion=0;alSoltar(e);
+    if(e.pointerType==='touch')apoyarSeleccion();
+    try{document.documentElement.releasePointerCapture(e.pointerId);}catch(_){}
+  });
   document.addEventListener('pointercancel',e=>{
     if(e.pointerId!==puntero)return;
     puntero=null;apretado=null;
     if(mano&&D&&mano!==manoAlPulsar){cancelar();sucio=true;}
+    if(mano&&e.pointerType==='touch')apoyarSeleccion();
     manoAlPulsar=null;
   });
   addEventListener('blur',()=>{puntero=null;apretado=null;if(D&&mano)cancelar();if(modo==='jugando'||modo==='mini')pausar();});
@@ -6889,13 +7558,18 @@ if (location.search.includes("auditoria")) __activarAuditoria();
     }
     else{const cosa=agarrar(t);if(cosa){mano=cosa;Son.tocar('agarrar');sucio=true;}}
     const el=escena.querySelector(`[data-t="${t}"]`);if(el){el.focus({preventScroll:true});const r=el.getBoundingClientRect();moverMano({clientX:r.left+r.width/2,clientY:r.top+r.height/2,pointerType:'keyboard'});}
-    dibujarMano();decir(mano?'Tenés '+describir(mano)+'. Elegí dónde dejarlo.':label(t));
+    dibujarMano();apoyarSeleccion();decir(mano?'Tenés '+describir(mano)+'. Elegí dónde dejarlo.':label(t));
   }
+  // Los lectores de pantalla también activan los controles de rol botón mediante un clic sintetizado.
+  escena.addEventListener('click',e=>{
+    const el=e.target.closest('[data-t][role="button"][tabindex="0"]');
+    if(e.detail===0&&el)activar(el.dataset.t);
+  });
   function flecha(key,actual){
     const r=actual.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,dx=key==='ArrowLeft'?-1:key==='ArrowRight'?1:0,dy=key==='ArrowUp'?-1:key==='ArrowDown'?1:0;
     let mejor=null,dist=Infinity;
     for(const el of escena.querySelectorAll('[data-t][tabindex="0"]')){if(el===actual)continue;const p=el.getBoundingClientRect();if(!p.width||!p.height)continue;const vx=p.x+p.width/2-x,vy=p.y+p.height/2-y;if(vx*dx+vy*dy<=1)continue;const d=Math.hypot(vx,vy)+Math.abs(dx?vy:vx)*2;if(d<dist){dist=d;mejor=el;}}
-    if(mejor){mejor.focus();if(mano){const p=mejor.getBoundingClientRect();moverMano({clientX:p.x+p.width/2,clientY:p.y+p.height/2,pointerType:'keyboard'});}}
+    if(mejor)mejor.focus();
   }
   document.addEventListener('keydown',e=>{
     if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
@@ -6918,7 +7592,7 @@ if (location.search.includes("auditoria")) __activarAuditoria();
     if(key==='escape'&&modo==='recetario'){e.preventDefault();e.stopImmediatePropagation();document.querySelector('#b-cerrar-recetario').click();return;}
     if(key==='escape'&&modo==='jugando'&&mano){e.preventDefault();e.stopImmediatePropagation();cancelar();apretado=null;decir('Volvió a su lugar.');return;}
     if(key==='p'&&['jugando','mini','pausa'].includes(modo)){e.preventDefault();e.stopImmediatePropagation();modo==='pausa'?volverDePausa():pausar();return;}
-    if(modo==='inicioDia'&&(key==='enter'||key===' ')){e.preventDefault();e.stopImmediatePropagation();empezarDia();return;}
+    if(modo==='inicioDia'&&!e.target.closest('button')&&(key==='enter'||key===' ')){e.preventDefault();e.stopImmediatePropagation();empezarDia();return;}
     if(modo==='mini'&&mini&&!mini.listo&&!e.target.closest('button')&&(key==='enter'||key===' ')){
       e.preventDefault();e.stopImmediatePropagation();const p=mini.siguiente?.();if(p)mini.apretar(p);return;
     }
@@ -6960,7 +7634,7 @@ if (location.search.includes("auditoria")) __activarAuditoria();
       m.addEventListener('pointerup',e=>{if(e.pointerId!==dedo){e.stopImmediatePropagation();return;}dedo=null;try{m.releasePointerCapture(e.pointerId);}catch(_){}},true);
       m.addEventListener('pointercancel',()=>{dedo=null;if(mini)mini.apreto=null;});
       m.addEventListener('lostpointercapture',()=>{dedo=null;if(mini)mini.apreto=null;});
-      const b=document.createElement('button');b.className='btn mini-pausa';b.textContent='Ⅱ';b.setAttribute('aria-label','Pausa');b.onclick=pausar;document.querySelector('#mini').appendChild(b);
+      const b=document.createElement('button');b.className='btn mini-pausa';b.append(document.querySelector('#b-pausa img').cloneNode());b.setAttribute('aria-label','Pausa');b.onclick=pausar;document.querySelector('#mini').appendChild(b);
       if(!visible)m.focus({preventScroll:true});
     }
   }
@@ -7042,6 +7716,13 @@ if (location.search.includes("auditoria")) __activarAuditoria();
     pie.append(atras);
     panel.replaceChildren(cabecera, contenido, pie);
     contenido.scrollTop = 0;
+
+    // La descripción también es una superficie táctil para activar el ajuste.
+    for (const fila of panel.querySelectorAll('.opcion:has(.interruptor)')) {
+      fila.addEventListener('click', evento => {
+        if (!evento.target.closest('button')) fila.querySelector('.interruptor').click();
+      });
+    }
 
     for (const slider of panel.querySelectorAll('input[type="range"]')) {
       const pintar = () => slider.style.setProperty('--nivel-audio', `${slider.valueAsNumber}%`);
@@ -7203,12 +7884,12 @@ if (location.search.includes("auditoria")) __activarAuditoria();
     fichas = disponibles();
     indice = sugerida();
     const actual = fichas[indice];
-    return `<div class="panel recetario carta-libro">
+    return `<div class="panel recetario carta-libro${fichas.length <= 1 ? ' carta-unica' : ''}">
       <header class="carta-tapa"><h2>Recetario</h2><button type="button" class="btn carta-cerrar" id="b-cerrar-recetario">Volver</button></header>
       <div class="carta-hojas">
         <nav class="carta-indice" aria-label="Índice de recetas">${pestañas()}</nav>
         <div class="carta-derecha">
-          <label class="carta-buscar" for="carta-elegir"><span>Elegí una receta</span><select id="carta-elegir" tabindex="0">${opciones()}</select></label>
+          <label class="carta-buscar" for="carta-elegir"><span>Receta</span><select id="carta-elegir" tabindex="0">${opciones()}</select></label>
           <div class="carta-pagina" id="carta-pagina" tabindex="0" role="region"${actual ? ' aria-labelledby="carta-nombre"' : ''}>${actual ? ficha(actual) : '<p>Todavía no hay recetas para este turno.</p>'}</div>
         </div>
       </div>
@@ -7287,14 +7968,14 @@ function ticketTurno(dia) {
   const novedad = ESPECIALIDADES.find(r => r.desde === dia) || MENU.find(r => r.desde === dia) || NOVEDADES.find(n => n.desde === dia);
   const especial = especialDe(dia);
   const detalle = esFestival(dia) ? 'Festival de ' + cartaLocal(dia).nombre : especial?.nombre || novedad?.nombre || novedad?.titulo.replace(/^Nuevo:\s*/, '') || '';
-  const estado = actual ? 'Listo para abrir' : pendiente ? 'Bloqueado' : marca ? `Récord $${marca}` : '';
-  const accion = estado || 'Volvé a jugar';
+  const accion = actual ? 'Jugar' : pendiente ? 'Bloqueado' : marca ? `Repetir. Récord $${marca}` : 'Volvé a jugar';
   const etiqueta = `Día ${dia}. ${detalle} ${accion}. ${estrellas} de 3 estrellas${encargo ? '. Encargo cumplido' : ''}`;
-  const nota = [detalle, encargo ? 'Encargo cumplido' : ''].filter(Boolean).join(' · ');
   return `<button class="ticket-turno ${actual ? 'turno-actual' : ''} ${especial ? 'turno-especial' : ''}" data-turno="${dia}" aria-label="${etiqueta}" ${pendiente ? 'disabled' : ''}>
     <b>Día ${dia}</b>
-    <span class="estrellas-turno" aria-hidden="true">${[1, 2, 3].map(n => img(estrellas >= n ? 'estrella_llena' : 'estrella_vacia')).join('')}</span>
-    ${estado ? `<span>${estado}</span>` : ''}${nota ? `<small>${nota}</small>` : ''}
+    ${pendiente ? iconoMenu('candado') : actual && !estrellas ? '' : `<span class="estrellas-turno" aria-hidden="true">${[1, 2, 3].map(n => img(estrellas >= n ? 'estrella_llena' : 'estrella_vacia')).join('')}</span>`}
+    ${actual ? `<span class="jugar-turno">${iconoMenu('jugar')}Jugar</span>` : marca ? `<span>$${marca}</span>` : ''}
+    ${detalle ? `<small>${detalle}</small>` : ''}
+    ${encargo ? '<small class="encargo-ganado">✓ Encargo</small>' : ''}
   </button>`;
 }
 
@@ -7311,7 +7992,10 @@ function pantallaRecorrido(semana = semanaDe(S.dia)) {
   const medallas = Math.min(semanaDe(S.dia), LUGARES.length);
 
   capa(`<div class="panel panel-recorrido">
-    <div class="cabecera-recorrido"><h2>Recorrido</h2><p class="ahorros-recorrido">${img('ico_plata')} $${S.plata}</p></div>
+    <header class="cabecera-recorrido"><h2>${iconoMenu('mapa')}Recorrido</h2>
+      ${S.record?.plata ? `<p class="record">Récord $${S.record.plata}</p>` : ''}
+      <p class="ahorros-recorrido"><span class="solo-lector">Tenés</span>${img('ico_plata')} $${S.plata}</p></header>
+    <div class="itinerario">
     <nav class="locales-recorrido" aria-label="Locales">
       ${LUGARES.map((lugar, i) => {
         const destino = inicioCiclo + i;
@@ -7324,23 +8008,21 @@ function pantallaRecorrido(semana = semanaDe(S.dia)) {
     </nav>
     <div class="semana-recorrido">
       <button class="btn sec flecha-recorrido" id="b-semana-anterior" aria-label="Semana anterior" ${semana === 0 ? 'disabled' : ''}>‹</button>
-      <div><h3>Semana ${semana + 1} · ${nombreLocal(local)}</h3><p>${totalEstrellas} de ${CFG.semana * 3} estrellas · ${medallas} de ${LUGARES.length} medallas</p></div>
+      <div><h3>Semana ${semana + 1} · ${nombreLocal(local)}</h3><p>${totalEstrellas}/${CFG.semana * 3} estrellas · ${medallas}/${LUGARES.length} medallas</p></div>
       <button class="btn sec flecha-recorrido" id="b-semana-siguiente" aria-label="Semana siguiente" ${semana === ultima ? 'disabled' : ''}>›</button>
     </div>
     <div class="turnos-recorrido" aria-label="Turnos de la semana">${dias.map(ticketTurno).join('')}</div>
-    <div class="acciones-panel"><button class="btn sec" id="b-salir-recorrido">Menú</button><button class="btn sec" id="b-tienda-recorrido">Tienda</button></div>
+    </div>
+    <div class="acciones-panel"><button class="btn sec" id="b-salir-recorrido">‹ Menú</button><button class="btn sec" id="b-tienda-recorrido">${iconoMenu('tienda')}Tienda</button></div>
   </div>`);
 
-  const navegar = destino => {
-    pantallaRecorrido(destino);
-    $('#capa [aria-current="step"]')?.focus({ preventScroll: true });
-  };
-  $('#b-semana-anterior').onclick = () => navegar(semana - 1);
-  $('#b-semana-siguiente').onclick = () => navegar(semana + 1);
+  $('#capa [aria-current="step"]')?.focus({ preventScroll: true });
+  $('#b-semana-anterior').onclick = () => pantallaRecorrido(semana - 1);
+  $('#b-semana-siguiente').onclick = () => pantallaRecorrido(semana + 1);
   $('#b-salir-recorrido').onclick = salirAlTitulo;
   $('#b-tienda-recorrido').onclick = () => pantallaTienda();
   document.querySelectorAll('#capa [data-semana]').forEach(boton => {
-    boton.onclick = () => navegar(Number(boton.dataset.semana));
+    boton.onclick = () => pantallaRecorrido(Number(boton.dataset.semana));
   });
   document.querySelectorAll('#capa [data-turno]').forEach(boton => {
     boton.onclick = () => {
